@@ -36,6 +36,10 @@ flowchart LR
 - **Automatic use.** Each step's system prompt lists Skill names and
   descriptions. When a request matches, the Agent calls the `skill` tool to read
   the current body.
+- **Creating from chat.** The `save_skill` tool writes a Skill after checking
+  it parses back to the same fields. It never overwrites unless asked to
+  replace, uses the file's hash so concurrent edits are not lost, and stays on
+  ask so the user approves every save. The shipped `/create-skill` uses it.
 - **Precedence.** Built-in slash commands keep their names; a Skill with the
   same name is listed for the Agent but not as a command.
 - **Trust.** Skills are instructions only. Tools keep their normal permission

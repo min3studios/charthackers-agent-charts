@@ -6,6 +6,7 @@ import { Transactor } from "@openchart/server/lib/resource";
 import { workspaceResource } from "@openchart/server/resources/workspace";
 import { Workspaces } from "@openchart/server/workspace/workspace";
 import { DirectoryPath, RelPath } from "@openchart/server/workspace/contract";
+import { SkillExists, SkillInvalid, SkillWriteFailed } from "./errors";
 
 /** Folder of the default Workspace that holds one `<name>/SKILL.md` per Skill. */
 export const SKILLS_DIRECTORY = "skills";
@@ -75,6 +76,35 @@ export function parseSkill(text: string): SkillParseResult {
   };
 }
 
+/** Fields of a Skill before it is written; `formatSkill` renders the file. */
+export interface SkillDraft {
+  readonly name: string;
+  readonly description: string;
+  readonly argumentHint?: string;
+  readonly instructions: string;
+}
+
+/**
+ * Renders a SKILL.md that `parseSkill` reads back to the same fields.
+ * Front matter values are single lines, so line breaks become spaces.
+ * @example formatSkill({ name: "demo", description: "Demo", instructions: "Steps" });
+ */
+export function formatSkill(draft: SkillDraft) {
+  const line = (value: string) => value.replace(/\s*\r?\n\s*/g, " ").trim();
+  return [
+    "---",
+    `name: ${line(draft.name)}`,
+    `description: ${line(draft.description)}`,
+    ...(draft.argumentHint?.trim()
+      ? [`argument-hint: ${line(draft.argumentHint)}`]
+      : []),
+    "---",
+    "",
+    draft.instructions.trim(),
+    "",
+  ].join("\n");
+}
+
 /** Reads Skills on demand; disk is the only store, so edits apply immediately. */
 export class Skills extends Context.Service<
   Skills,
@@ -92,6 +122,21 @@ export class Skills extends Context.Service<
      * @example const skill = yield* (yield* Skills).get("create-heatmap");
      */
     readonly get: (name: string) => Effect.Effect<Skill | undefined>;
+    /**
+     * Writes `skills/<name>/SKILL.md` after checking it parses back to the
+     * same fields. An existing file is replaced only when `replace` is true,
+     * using its current hash so a concurrent edit fails instead of being lost.
+     * Fails with SkillInvalid, SkillExists or SkillWriteFailed; nothing is
+     * written on failure.
+     * @example yield* skills.save({ name, description, instructions }, false);
+     */
+    readonly save: (
+      draft: SkillDraft,
+      replace: boolean,
+    ) => Effect.Effect<
+      { readonly skill: Skill; readonly created: boolean },
+      SkillInvalid | SkillExists | SkillWriteFailed
+    >;
   }
 >()("@openchart/server/Skills") {}
 
@@ -154,7 +199,44 @@ export const SkillsLayer = Layer.effect(
       });
       return skills.filter((skill) => skill !== undefined);
     });
+    const save = Effect.fn("Skills.save")(
+      function* (draft: SkillDraft, replace: boolean) {
+        const text = formatSkill(draft);
+        const parsed = parseSkill(text);
+        if (!parsed.ok)
+          return yield* new SkillInvalid({
+            name: draft.name,
+            reason: parsed.reason,
+          });
+        const { name } = parsed.skill;
+        const workspace = yield* workspaces.open(workspaceId);
+        const relative = yield* Schema.decodeUnknownEffect(RelPath)(
+          `${SKILLS_DIRECTORY}/${name}/SKILL.md`,
+        );
+        const current = yield* workspace.read(relative).pipe(
+          Effect.map((file) => file.entry.hash),
+          Effect.catchTag("EntryMissing", () => Effect.succeed(null)),
+        );
+        if (current !== null && !replace)
+          return yield* new SkillExists({ name, path: relative });
+        yield* workspace.write(relative, text, current);
+        return {
+          skill: { ...parsed.skill, path: relative },
+          created: current === null,
+        };
+      },
+      (effect, draft) =>
+        effect.pipe(
+          Effect.catchIf(
+            (error) =>
+              !(error instanceof SkillInvalid || error instanceof SkillExists),
+            (cause) =>
+              Effect.fail(new SkillWriteFailed({ name: draft.name, cause })),
+          ),
+        ),
+    );
     return Skills.of({
+      save,
       list: () =>
         list().pipe(
           Effect.catch((error) =>

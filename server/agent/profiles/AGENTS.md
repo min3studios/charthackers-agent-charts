@@ -18,8 +18,8 @@ Owns resolved profiles and scoped registration. See
   key; permission precedence is built-in, global, then profile configuration.
 - `builtin.ts` alone registers analyst/title/compaction. Compile owned manifests/assets;
   Resource guidance stays generic and catalog-derived; domain guidance uses named segments.
-  Analyst allows every built-in tool (`../tool/registry.ts`), so OpenChart tools
-  need no approval by default; title/compaction deny tools.
+  Analyst allows every built-in tool (`../tool/registry.ts`) except
+  `save_skill` (ask); title/compaction deny tools.
 - Construction performs no discovery or execution. Prompt owns model/variant
   resolution and invocation snapshots.
 - Profiles contain no executable plugins. Catalog selection remains independent;

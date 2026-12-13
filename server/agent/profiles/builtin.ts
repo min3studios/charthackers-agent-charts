@@ -20,7 +20,8 @@ const compactionPrompt = compilePrompt({
 /**
  * Contributes OpenChart's built-in definitions to the registry draft.
  * Analyst describes the implemented V2 tools and shared Resource catalog.
- * Analyst allows every listed built-in tool, Task included.
+ * Analyst allows every listed built-in tool, Task included, except
+ * `save_skill`, which stays on ask because a Skill steers future chats.
  * Other profiles deny tools.
  * Per-request tool execution bindings remain caller-owned.
  * @example
@@ -57,6 +58,8 @@ export function registerBuiltins(
       { action: "tea_check", resource: "*", decision: "allow" },
       { action: "tea_run", resource: "*", decision: "allow" },
       { action: "skill", resource: "*", decision: "allow" },
+      // A saved Skill steers future chats, so the user approves each save.
+      { action: "save_skill", resource: "*", decision: "ask" },
     );
   });
   draft.update("title", (info) => {

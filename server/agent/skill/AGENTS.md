@@ -14,3 +14,5 @@ See [Skills](../../../docs/architecture/skills.md).
   instructions, so history replays unchanged after edits.
 - The Agent sees only names and descriptions in the system prompt and loads a
   body through the `skill` tool. Skills grant no permissions.
+- `save` writes only drafts that parse back identically; it replaces only on
+  request, with the read hash. `save_skill` stays on ask.

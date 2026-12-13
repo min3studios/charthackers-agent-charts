@@ -14,20 +14,17 @@ the agent, so future requests that match its description load it automatically.
 
 1. Settle the name and purpose. The name is lowercase kebab-case, at most 64
    characters, starting with a letter (for example `create-orderflow-heatmap`).
-   If the user gave no name, propose one. If `skills/<name>/SKILL.md` already
-   exists, read it first and update it rather than starting over; tell the user.
+   If the user gave no name, propose one. If a Skill with that name already
+   exists, load it with the `skill` tool and update it rather than starting
+   over; tell the user.
 2. If the Skill captures work from this conversation, extract what made it
    succeed: the exact data sources and resolutions, Tea or widget code that
    passed checks, the checks that proved it worked, and mistakes to avoid.
-3. Write the file in this exact shape:
+3. Draft the fields for `save_skill`: `name`; `description`, one line saying
+   what it produces and when to use it; optional `argumentHint`, such as
+   `<symbol> [timeframe]`; and `instructions`, a Markdown body in this shape:
 
    ```markdown
-   ---
-   name: <name>
-   description: <one sentence: what it produces and when to use it>
-   argument-hint: <optional, e.g. <symbol> [timeframe]>
-   ---
-
    # <Title>
 
    ## Inputs
@@ -52,10 +49,11 @@ the agent, so future requests that match its description load it automatically.
 4. Keep it focused on one task and under about 300 lines. Put reusable code in
    files beside `SKILL.md` (for example `skills/<name>/template.widget.tsx`)
    and tell the Skill to read them, instead of pasting large blocks.
-5. The folder name and the `name` field must match exactly, and the
-   description must be a single line, or the Skill is ignored.
-6. Read the file back to confirm it saved, then tell the user they can run it
-   as `/<name>` and what arguments it takes.
+5. Call `save_skill`. The user approves each save. Pass `replace: true` only
+   when updating an existing Skill you loaded. If it reports a problem, fix
+   the fields and call it again.
+6. Tell the user they can run it as `/<name>`, what arguments it takes, and
+   that requests matching its description will use it automatically.
 
 ## Rules
 

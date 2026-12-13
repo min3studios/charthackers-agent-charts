@@ -263,6 +263,7 @@ test("runs tRPC prompts through tools, continuation, snapshots, and durable comp
             "tea_check",
             "tea_run",
             "skill",
+            "save_skill",
           ].map((id) => expect.objectContaining({ id })),
         },
       });

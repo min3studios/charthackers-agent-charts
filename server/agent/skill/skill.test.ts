@@ -7,7 +7,16 @@ import { makeRuntime } from "@openchart/server/runtime";
 import { temporaryHome } from "@openchart/server/home.test-utils";
 import { skillIndex } from "@openchart/server/agent/tool/tools/skill";
 import { userModelParts } from "@openchart/server/agent/session/message/model-message-user-parts";
-import { Skills, ensureDefaultSkills, parseSkill } from "./skill";
+import * as Tool from "@openchart/server/agent/tool/tool";
+import { SaveSkillTool } from "@openchart/server/agent/tool/tools/save-skill";
+import { Effect } from "effect";
+import {
+  Skills,
+  ensureDefaultSkills,
+  formatSkill,
+  parseSkill,
+  type SkillDraft,
+} from "./skill";
 
 const runtimes: ReturnType<typeof makeRuntime>[] = [];
 afterEach(async () => {
@@ -161,4 +170,95 @@ test("frames an invoked skill's instructions and arguments for the model", () =>
   expect((userModelParts([part("")])[0] as { text: string }).text).toContain(
     "The user gave no arguments",
   );
+});
+
+test("save_skill asks first, validates, refuses silent overwrites and replaces on request", async () => {
+  const home = temporaryHome();
+  const runtime = makeRuntime({
+    home,
+    models: { fetchEnabled: false, userAgent: "skill-save-test" },
+  });
+  runtimes.push(runtime);
+  await runtime.context();
+  const asked: Tool.PermissionRequest[] = [];
+  const context: Tool.Context = {
+    rootRunID: "agr_test",
+    sessionID: "session",
+    messageID: "message",
+    callID: "call",
+    agent: "analyst",
+    messages: [],
+    metadata: () => Effect.die("save_skill must not report progress"),
+    ask: (request) => Effect.sync(() => void asked.push(request)),
+  };
+  const save = (input: Record<string, unknown>) =>
+    runtime.runPromise(
+      Effect.gen(function* () {
+        const tool = yield* Tool.init(yield* SaveSkillTool);
+        const result = yield* tool.execute(input as never, context);
+        return (result.output as { value: string }).value;
+      }),
+    );
+  const file = path.join(
+    home,
+    "workspaces/default/skills/scalp-levels/SKILL.md",
+  );
+  const draft = {
+    name: "scalp-levels",
+    description: "Marks scalp levels.\nUse for intraday.",
+    argumentHint: "<symbol>",
+    instructions: "  Step one  ",
+  };
+
+  expect(await save(draft)).toBe(
+    "Created skills/scalp-levels/SKILL.md. The user can run it as /scalp-levels <symbol>.",
+  );
+  expect(asked[0]).toMatchObject({
+    permission: "save_skill",
+    patterns: ["scalp-levels"],
+  });
+  const written = await readFile(file, "utf8");
+  // Line breaks in front matter collapse so the file parses back identically.
+  expect(parseSkill(written)).toEqual({
+    ok: true,
+    skill: {
+      name: "scalp-levels",
+      description: "Marks scalp levels. Use for intraday.",
+      argumentHint: "<symbol>",
+      instructions: "Step one",
+    },
+  });
+  const reparsed = parseSkill(written) as { skill: SkillDraft };
+  expect(formatSkill(reparsed.skill)).toBe(written);
+
+  expect(await save({ ...draft, instructions: "Changed" })).toContain(
+    "already exists",
+  );
+  expect(await readFile(file, "utf8")).toBe(written);
+  expect(
+    await save({ ...draft, instructions: "Changed", replace: true }),
+  ).toMatch(/^Updated skills\/scalp-levels\/SKILL\.md/);
+  expect(await readFile(file, "utf8")).toContain("Changed");
+  expect(await save({ ...draft, name: "empty", instructions: " " })).toBe(
+    "Not saved: empty instructions. Names are lowercase kebab-case; description and instructions are required.",
+  );
+  expect(
+    await runtime.runPromise(Skills.use((skills) => skills.get("empty"))),
+  ).toBeUndefined();
+
+  // Rejected permission propagates and writes nothing.
+  await expect(
+    runtime.runPromise(
+      Effect.gen(function* () {
+        const tool = yield* Tool.init(yield* SaveSkillTool);
+        return yield* tool.execute({ ...draft, name: "denied" } as never, {
+          ...context,
+          ask: () => Effect.die("Permission rejected"),
+        });
+      }),
+    ),
+  ).rejects.toThrow("Permission rejected");
+  expect(
+    await runtime.runPromise(Skills.use((skills) => skills.get("denied"))),
+  ).toBeUndefined();
 });
