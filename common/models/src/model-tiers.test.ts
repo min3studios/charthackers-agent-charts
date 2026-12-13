@@ -112,6 +112,40 @@ describe("logical model tiers", () => {
     ).toBeUndefined();
   });
 
+  it("ranks the newest discovered Codex and Claude models at the top of their tiers", () => {
+    // A sample of model IDs first discovered with Codex 0.177.4 and Claude
+    // Code 2.1.346; untiered models would sort last and never be selected.
+    const codex = classifyModels(codexTiers, [
+      model("gpt-6-astra", CODEX),
+      model("gpt-6.1-sol", CODEX),
+      model("gpt-5.6-terra", CODEX),
+      model("gpt-6-luna", CODEX),
+      model("gpt-6.3-astra", CODEX),
+      model("gpt-6.2-sol", CODEX),
+      model("gpt-6.2-astra", CODEX),
+      model("gpt-6.1-terra", CODEX),
+    ]);
+    expect(
+      [TIER1, TIER2, TIER3, TIER4].map(
+        (tier) => resolveModelTier(CODEX, tier, codex)?.id,
+      ),
+    ).toEqual(["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.3-astra"]);
+    expect(codex.every((entry) => entry.tier !== undefined)).toBe(true);
+
+    const claude = classifyModels(claudeCodeTiers, [
+      model("claude-fable-5-1"),
+      model("claude-fable-5-2"),
+      model("claude-haiku-4-5-20251001"),
+      model("claude-haiku-5-5"),
+    ]);
+    expect(resolveModelTier(CLAUDE_CODE, TIER4, claude)?.id).toBe(
+      "claude-fable-5-2",
+    );
+    expect(resolveModelTier(CLAUDE_CODE, TIER1, claude)?.id).toBe(
+      "claude-haiku-5-5",
+    );
+  });
+
   it("resolves Codex tiers to Luna, Terra, Sol, and Astra with downward fallback", () => {
     const models = classifyModels(codexTiers, [
       model("gpt-5.5", CODEX),

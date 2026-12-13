@@ -147,8 +147,9 @@ export function createClaudeCodeProvider(
       throw new NoSuchModelError({ modelId, modelType: "imageModel" });
     },
     discoverModels: () => control((query) => query.supportedModels()),
-    // SDK 0.3.280 marks this control request experimental. The binding maps its
-    // shape; recheck both on every SDK upgrade.
+    // The SDK marks this control request experimental (still so in 0.3.346,
+    // which only added optional fields). The binding maps its shape; recheck
+    // both on every SDK upgrade.
     readUsage: () =>
       control((query) =>
         query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({

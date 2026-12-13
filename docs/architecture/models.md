@@ -401,7 +401,7 @@ Brotli-compressed at `<executable>.br` for their postinstall script; the pin's
 `compression: "brotli"` makes installation decompress it, within a size limit,
 before the version check. Hosts are only artifact sources: no npm
 executable, global installation or native updater runs.
-Claude Agent SDK 0.3.284 is paired with Claude Code 2.1.284; Codex is 0.159.0 and
+Claude Agent SDK 0.3.346 is paired with Claude Code 2.1.346; Codex is 0.177.4 and
 includes its app-server subcommand and companion resources. Desktop staging omits
 SDK optional native packages, keeping the initial app lightweight.
 
@@ -453,7 +453,7 @@ context suffixes.
 Claude's `resolvedModel` can match catalog metadata and tier aliases without replacing that ID.
 Claude's name uses the native `displayName`, which includes the model version.
 The full description is preserved separately. Pickers therefore show versions
-such as Fable 5.1, Opus 5.5, and Sonnet 5.5 without parsing model IDs or
+such as Fable 5.2, Opus 5.5, and Sonnet 5.5 without parsing model IDs or
 maintaining a second name mapping.
 The binding excludes the CLI's `default` selection alias from public discovery.
 Native capability metadata is partial; models.dev supplies missing capabilities,
@@ -479,9 +479,9 @@ capability it needs for dynamic tools.
 
 Exact SDK model IDs match the OpenAI models.dev catalog. Native identities,
 efforts, and input modalities take precedence; catalog-only models are never
-advertised. The preferred mapping is `gpt-6-luna` → tier 1, `gpt-5.6-terra` → tier 2,
-`gpt-6.1-sol` → tier 3, and `gpt-6-astra` → tier 4, with older Luna/Sol versions as
-fallbacks. Results sort by descending tier, then each tier's
+advertised. The preferred mapping is `gpt-6-luna` → tier 1, `gpt-6.1-terra` → tier 2,
+`gpt-6.2-sol` → tier 3, and `gpt-6.3-astra` → tier 4, with older versions of each
+family as fallbacks. Results sort by descending tier, then each tier's
 mapping order. Unclassified models follow in native order. Repeated discovery
 reads native state again and reuses the catalog reader's snapshot.
 
@@ -511,14 +511,14 @@ request-scoped permission callbacks remain explicit OpenChart options.
 
 Standalone adapter calls with omitted `permissionMode` defer to Claude Code's
 `permissions.defaultMode`; OpenChart inference always supplies its saved mode.
-The pinned Agent SDK 0.3.284 otherwise injects `--permission-mode default`, which
-overrides filesystem settings ([upstream issue #230](https://github.com/anthropics/claude-agent-sdk-typescript/issues/230)).
-`providers/claude-code/adapter/native-query.ts` enables its runtime `resolvePermissionModeInCli`
-switch for discovery and inference. This switch is absent from the SDK's public
-types; real SDK process-argument tests guard the bridge and explicit mode
-overrides. Remove the bridge when an installed SDK defaults to native resolution
-or exposes a public equivalent. OpenChart overrides permission and sandbox mode
-per request while retaining unrelated native configuration and authentication.
+Since Agent SDK 0.3.346 an omitted `permissionMode` adds no `--permission-mode`
+flag, so Claude Code applies its own `permissions.defaultMode`. Earlier releases
+injected `--permission-mode default`, overriding filesystem settings
+([upstream issue #230](https://github.com/anthropics/claude-agent-sdk-typescript/issues/230)),
+unless a private runtime switch was set. `providers/claude-code/adapter/native-query.ts`
+remains the single query entry point; its test checks the real SDK's process
+arguments for both omitted and explicit modes. OpenChart overrides permission and
+sandbox mode per request while retaining unrelated native configuration and authentication.
 
 Claude uses only its managed executable. Its SDK receives the explicit path for both
 discovery and inference; the SDK's bundled/PATH fallback is never selected by OpenChart.
@@ -529,7 +529,7 @@ catalog. Context suffixes are never stripped to guess a base model's limits.
 Native effort levels and positive adaptive-thinking capability override catalog
 metadata. Explicit unsupported effort selection gives `[]`; missing effort
 metadata stays unknown. Explicit aliases/canonical IDs map haiku → tier 1,
-sonnet (including Sonnet 5.5) → tier 2, opus → tier 3, and fable (including Fable 5.1) → tier 4, with
+sonnet (including Sonnet 5.5) → tier 2, opus → tier 3, and fable (including Fable 5.2) → tier 4, with
 descending tiers and mapping preference followed by unclassified models in
 native order.
 
