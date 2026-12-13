@@ -135,6 +135,10 @@ const clerk = vi.hoisted(() => ({
     return this.signedIn ? { id: "user_1" } : null;
   },
 }));
+// Account flows stay tested while this build hides their entry points.
+vi.mock("@openchart/app/features/account/accounts-enabled", () => ({
+  ACCOUNTS_ENABLED: true,
+}));
 vi.mock("@clerk/react", () => ({
   useUser: () => ({
     isLoaded: true,
