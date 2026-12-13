@@ -143,6 +143,18 @@ export function ModelPicker({
       model && entry.id === JSON.stringify([model.providerID, model.modelID]),
   );
   const moreOpen = moreToggled ?? selectedIsMore;
+  // In another provider's pane, efforts are chosen before the model: offer
+  // every effort its models support, and apply the choice on selection.
+  const browsingOther = model?.providerID !== activeID;
+  const [pendingEffort, setPendingEffort] = useState("");
+  const browsedEfforts = [
+    ...new Map(
+      shown
+        .filter((entry) => entry.visible || entry.more)
+        .flatMap((entry) => entry.efforts ?? [])
+        .map((option) => [option.id, option] as const),
+    ).values(),
+  ];
   return (
     <ModelSelectorRoot
       models={models}
@@ -151,9 +163,18 @@ export function ModelPicker({
       onValueChange={(id) => {
         const selected = models.find((entry) => entry.id === id);
         if (!selected) return;
+        // An effort chosen while browsing applies when the model supports it.
+        const supported =
+          browsingOther &&
+          pendingEffort &&
+          selected.efforts?.some((option) => option.id === pendingEffort);
         setBrowsing(undefined);
         setMoreToggled(undefined);
-        onChange(selected.selection);
+        setPendingEffort("");
+        onChange({
+          ...selected.selection,
+          ...(supported ? { selectedVariant: pendingEffort } : {}),
+        });
       }}
       effort={model?.selectedVariant ?? ""}
       onEffortChange={(selectedVariant) => {
@@ -203,6 +224,7 @@ export function ModelPicker({
                     onClick={() => {
                       setBrowsing(provider.id);
                       setMoreToggled(undefined);
+                      setPendingEffort("");
                     }}
                     className={cn(
                       "relative flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [&_svg]:size-4",
@@ -264,7 +286,20 @@ export function ModelPicker({
             ) : null}
           </ModelSelectorList>
         </div>
-        <ModelSelectorEffort />
+        {browsingOther ? (
+          browsedEfforts.length > 0 ? (
+            <ModelSelectorEffort
+              efforts={[
+                { id: "", name: "Default" },
+                ...browsedEfforts.filter(({ id }) => id !== ""),
+              ]}
+              effort={pendingEffort}
+              onEffortChange={setPendingEffort}
+            />
+          ) : null
+        ) : (
+          <ModelSelectorEffort />
+        )}
       </ModelSelectorContent>
     </ModelSelectorRoot>
   );

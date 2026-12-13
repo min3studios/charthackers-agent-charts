@@ -26,9 +26,15 @@ beforeEach(() => {
     configurable: true,
     value: vi.fn(),
   });
+  // Base UI radios dispatch PointerEvents, which jsdom lacks.
+  Object.defineProperty(window, "PointerEvent", {
+    configurable: true,
+    value: MouseEvent,
+  });
 });
 afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  Reflect.deleteProperty(window, "PointerEvent");
 });
 
 test("menus offer only present tiers with native names, efforts, and saved tier fallback", async () => {
@@ -106,9 +112,12 @@ test("menus offer only present tiers with native names, efforts, and saved tier 
   expect(more).toHaveAttribute("aria-expanded", "false");
   await user.click(more);
   expect(options().at(-1)).toBe("future-model");
-  // Switching providers collapses it again.
+  // Switching providers collapses it again and offers Claude's own efforts,
+  // unselected, instead of the selected Codex model's.
   await user.click(screen.getByRole("button", { name: "Claude Code" }));
   expect(options()).toEqual(["fable[1m]"]);
+  expect(screen.getByRole("radio", { name: "Default" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "high" })).not.toBeChecked();
   await user.click(screen.getByRole("button", { name: "More models (3)" }));
   expect(options()).toEqual([
     "fable[1m]",
@@ -117,12 +126,27 @@ test("menus offer only present tiers with native names, efforts, and saved tier 
     "claude-fable-5-1",
     "claude-fable-5-1[1m]",
   ]);
+  // Choosing an effort there changes nothing until a model is chosen.
+  await user.click(screen.getByRole("radio", { name: "high" }));
+  expect(screen.getByRole("radio", { name: "high" })).toBeChecked();
   expect(select).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Codex" }));
+  // Back on the selected model's provider, its efforts return.
+  expect(screen.getByRole("radio", { name: "high" })).toBeChecked();
   await user.click(screen.getByRole("option", { name: "gpt-5.6-sol" }));
   expect(select).toHaveBeenLastCalledWith({
     providerID: CODEX,
     modelID: TIER3,
+  });
+  // Effort and model can be chosen together in another provider's pane.
+  await user.click(screen.getByRole("combobox", { name: "gpt-6-astra high" }));
+  await user.click(screen.getByRole("button", { name: "Claude Code" }));
+  await user.click(screen.getByRole("radio", { name: "low" }));
+  await user.click(screen.getByRole("option", { name: "fable[1m]" }));
+  expect(select).toHaveBeenLastCalledWith({
+    providerID: CLAUDE_CODE,
+    modelID: TIER4,
+    selectedVariant: "low",
   });
   view.rerender(
     <ModelPicker

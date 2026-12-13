@@ -624,19 +624,39 @@ function ModelSelectorItem({
   );
 }
 
-export type ModelSelectorEffortProps = ComponentPropsWithoutRef<"div"> & {
+export type ModelSelectorEffortProps = Omit<
+  ComponentPropsWithoutRef<"div">,
+  "onChange"
+> & {
   label?: ReactNode;
+  /**
+   * Overrides the selected model's options, e.g. to choose an effort before
+   * choosing a model. Pass `effort` and `onEffortChange` with it; Root's
+   * effort is then left untouched.
+   */
+  efforts?: readonly ModelSelectorEffortOption[];
+  effort?: string;
+  onEffortChange?: (effort: string) => void;
 };
 
-/** Renders the selected model's effort radios, delegating changes to Root. @example <ModelSelectorEffort /> */
+/** Renders the selected model's effort radios, delegating changes to Root, or caller-supplied options when `efforts` is given. @example <ModelSelectorEffort /> */
 function ModelSelectorEffort({
   label = "Thinking",
   className,
   onKeyDown,
   onKeyDownCapture,
+  efforts: effortsOverride,
+  effort: effortOverride,
+  onEffortChange,
   ...props
 }: ModelSelectorEffortProps) {
-  const { efforts, effort, setEffort } = useModelSelectorEfforts();
+  const selected = useModelSelectorEfforts();
+  const overridden = effortsOverride !== undefined;
+  const efforts = overridden ? effortsOverride : selected.efforts;
+  const effort = overridden ? effortOverride : selected.effort;
+  const setEffort = overridden
+    ? (next: string) => onEffortChange?.(next)
+    : selected.setEffort;
 
   if (!efforts?.length) return null;
 
