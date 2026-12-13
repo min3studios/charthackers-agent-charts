@@ -45,6 +45,10 @@ import {
 import { WorkspacesLayer } from "@openchart/server/workspace/workspace";
 import { ensureBuiltinIndicators } from "@openchart/server/indicators/indicators";
 import { ensureDefaultWorkflows } from "@openchart/server/agent/workflow/defaults";
+import {
+  SkillsLayer,
+  ensureDefaultSkills,
+} from "@openchart/server/agent/skill/skill";
 import { feedLayer } from "@openchart/server/feed/layer";
 import * as Tea from "@openchart/server/tea/tea";
 import { agentLayer } from "./agent";
@@ -141,8 +145,13 @@ function makeAgentLayer(
       Layer.effectDiscard(
         ensureBuiltinIndicators().pipe(
           Effect.andThen(ensureDefaultWorkflows()),
+          Effect.andThen(ensureDefaultSkills()),
         ),
-      ).pipe(Layer.provideMerge(WorkspacesLayer), Layer.provideMerge(database)),
+      ).pipe(
+        Layer.provideMerge(SkillsLayer),
+        Layer.provideMerge(WorkspacesLayer),
+        Layer.provideMerge(database),
+      ),
     ),
     Layer.provideMerge(
       Layer.merge(

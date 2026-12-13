@@ -17,6 +17,7 @@ import { MarketDataTool } from "@openchart/server/agent/tool/tools/market-data";
 import { DatasetSelectTool } from "@openchart/server/agent/tool/tools/dataset-select";
 import { TeaRunTool } from "@openchart/server/agent/tool/tools/tea-run";
 import { TeaCheckTool } from "@openchart/server/agent/tool/tools/tea-check";
+import { SkillTool } from "@openchart/server/agent/tool/tools/skill";
 import { Context, Effect, Layer, Record, type Schema } from "effect";
 import * as Tool from "./tool";
 
@@ -39,6 +40,7 @@ const builtin = {
   dataset_select: DatasetSelectTool,
   tea_check: TeaCheckTool,
   tea_run: TeaRunTool,
+  skill: SkillTool,
 };
 
 type Builtin = (typeof builtin)[keyof typeof builtin];

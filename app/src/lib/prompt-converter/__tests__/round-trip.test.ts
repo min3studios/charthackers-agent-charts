@@ -322,3 +322,36 @@ test.each([
     ),
   ).rejects.toThrow("Only image attachments are supported.");
 });
+
+test("round-trips a skill command behind a quote and before images", async () => {
+  const skill = {
+    type: "context" as const,
+    context: {
+      kind: "skill" as const,
+      name: "bubble-trades",
+      arguments: 'BTCUSDT "5m"',
+      instructions: "Plot big trades",
+    },
+  };
+  const parts: PromptParts = [
+    { type: "context", context: { kind: "quote", text: "Look here" } },
+    skill,
+    { type: "file", mime: "image/png", filename: "a.png", url: "data:," },
+  ];
+  const restore = vi
+    .fn()
+    .mockResolvedValue({ command: "bubble-trades", arguments: 'BTCUSDT "5m"' });
+  const draft = await fromPromptParts(parts, restore);
+  expect(restore).toHaveBeenCalledWith(skill);
+  expect(draft.quote?.text).toBe("Look here");
+  expect(readLeadingCommand(draft.text)).toEqual({
+    command: "bubble-trades",
+    arguments: 'BTCUSDT "5m"',
+  });
+  const build = vi.fn().mockResolvedValue([skill]);
+  expect(await toPromptParts(draft, build)).toEqual(parts);
+  expect(build).toHaveBeenCalledWith({
+    command: "bubble-trades",
+    arguments: 'BTCUSDT "5m"',
+  });
+});

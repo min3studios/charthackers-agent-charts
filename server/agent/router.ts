@@ -39,7 +39,9 @@ const DEFAULT_SESSION_LIST_LIMIT = 15;
  */
 export const agentRouter = trpc.router({
   linkPreview: linkPreviewRouter,
-  commands: trpc.procedure.query(() => listCommands()),
+  commands: trpc.procedure.query(({ ctx }) =>
+    ctx.runtime.runPromise(listCommands()),
+  ),
   buildCommand: trpc.procedure
     .input(Schema.toStandardSchemaV1(BuildCommandRequest))
     .mutation(({ ctx, input }) => ctx.runtime.runPromise(buildCommand(input))),

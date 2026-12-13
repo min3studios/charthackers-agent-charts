@@ -1,0 +1,164 @@
+// Purpose: Skills are Workspace files: parsed leniently, seeded create-only, and exposed as slash commands.
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { afterEach, expect, test } from "vitest";
+import { router } from "@openchart/server";
+import { makeRuntime } from "@openchart/server/runtime";
+import { temporaryHome } from "@openchart/server/home.test-utils";
+import { skillIndex } from "@openchart/server/agent/tool/tools/skill";
+import { userModelParts } from "@openchart/server/agent/session/message/model-message-user-parts";
+import { Skills, ensureDefaultSkills, parseSkill } from "./skill";
+
+const runtimes: ReturnType<typeof makeRuntime>[] = [];
+afterEach(async () => {
+  await Promise.all(runtimes.splice(0).map((runtime) => runtime.dispose()));
+});
+
+const skillFile = (name: string, body = "Steps") =>
+  `---\nname: ${name}\ndescription: "Builds ${name}"\nargument-hint: <symbol>\nlicense: MIT\n---\n\n${body}\n`;
+
+test("parses front matter leniently and rejects unusable files with a reason", () => {
+  expect(parseSkill(skillFile("bubble-trades"))).toEqual({
+    ok: true,
+    skill: {
+      name: "bubble-trades",
+      description: "Builds bubble-trades",
+      argumentHint: "<symbol>",
+      instructions: "Steps",
+    },
+  });
+  expect(
+    parseSkill("﻿---\r\nname: a\r\ndescription: d\r\n---\r\nBody"),
+  ).toMatchObject({ ok: true, skill: { name: "a", instructions: "Body" } });
+  expect(parseSkill("no header")).toEqual({
+    ok: false,
+    reason: "missing --- front matter",
+  });
+  expect(parseSkill("---\nname: Bad Name\ndescription: d\n---\nx")).toEqual({
+    ok: false,
+    reason: 'invalid name "Bad Name"',
+  });
+  expect(parseSkill("---\nname: a\n---\nx")).toEqual({
+    ok: false,
+    reason: "missing description",
+  });
+  expect(parseSkill("---\nname: a\ndescription: d\n---\n  ")).toEqual({
+    ok: false,
+    reason: "empty instructions",
+  });
+});
+
+test("seeds shipped skills create-only and serves Workspace skills as slash commands", async () => {
+  const home = temporaryHome();
+  const directory = path.join(home, "workspaces/default/skills");
+  await mkdir(path.join(directory, "create-skill"), { recursive: true });
+  await writeFile(
+    path.join(directory, "create-skill/SKILL.md"),
+    skillFile("create-skill", "Edited"),
+  );
+  for (const [folder, text] of [
+    ["bubble-trades", skillFile("bubble-trades", "Plot big trades")],
+    ["mismatch", skillFile("other-name")],
+    ["broken", "no header"],
+    ["best-of-n", skillFile("best-of-n")],
+  ]) {
+    await mkdir(path.join(directory, folder!), { recursive: true });
+    await writeFile(path.join(directory, folder!, "SKILL.md"), text!);
+  }
+  const runtime = makeRuntime({
+    home,
+    models: { fetchEnabled: false, userAgent: "skill-test" },
+  });
+  runtimes.push(runtime);
+  await runtime.context();
+  const rpc = router.createCaller({ runtime });
+
+  // Edits to a shipped skill survive startup; a deleted one comes back.
+  expect(
+    await readFile(path.join(directory, "create-skill/SKILL.md"), "utf8"),
+  ).toContain("Edited");
+  await rm(path.join(directory, "create-skill"), { recursive: true });
+  await runtime.runPromise(ensureDefaultSkills());
+  const shipped = (await readdir(new URL("./skills/", import.meta.url))).sort();
+  for (const name of shipped)
+    expect(
+      await readFile(path.join(directory, name, "SKILL.md"), "utf8"),
+    ).toContain(`name: ${name}`);
+
+  // Invalid and mismatched files are skipped; built-in command names win.
+  const skills = await runtime.runPromise(
+    Skills.use((service) => service.list()),
+  );
+  expect(skills.map(({ name }) => name)).toEqual([
+    "best-of-n",
+    "bubble-trades",
+    "create-skill",
+  ]);
+  const commands = await rpc.agent.commands();
+  expect(commands.filter(({ name }) => name === "best-of-n")).toEqual([
+    expect.objectContaining({ type: "workflow" }),
+  ]);
+  expect(commands).toContainEqual({
+    name: "bubble-trades",
+    type: "skill",
+    description: "Builds bubble-trades",
+    argumentHint: "<symbol>",
+    hints: [],
+  });
+
+  // A skill command snapshots its instructions and restores for editing.
+  const parts = await rpc.agent.buildCommand({
+    command: "bubble-trades",
+    arguments: " BTCUSDT 5m ",
+  });
+  expect(parts).toEqual([
+    {
+      type: "context",
+      context: {
+        kind: "skill",
+        name: "bubble-trades",
+        arguments: "BTCUSDT 5m",
+        instructions: "Plot big trades",
+      },
+    },
+  ]);
+  expect(await rpc.agent.restoreCommand(parts[0]!)).toEqual({
+    command: "bubble-trades",
+    arguments: "BTCUSDT 5m",
+  });
+  await expect(
+    rpc.agent.buildCommand({ command: "broken", arguments: "" }),
+  ).rejects.toThrow();
+
+  // The prompt index lists names and descriptions only.
+  expect(skillIndex([])).toBeUndefined();
+  expect(skillIndex(skills)).toContain("- bubble-trades: Builds bubble-trades");
+  expect(skillIndex(skills)).not.toContain("Plot big trades");
+});
+
+test("frames an invoked skill's instructions and arguments for the model", () => {
+  const part = (args: string) =>
+    ({
+      id: "prt_1",
+      messageID: "msg_1",
+      sessionID: "ses_1",
+      type: "context",
+      context: {
+        kind: "skill",
+        name: "bubble-trades",
+        arguments: args,
+        instructions: "Plot big trades",
+      },
+    }) as never;
+  const [framed] = userModelParts([part("BTCUSDT")]);
+  expect(framed).toEqual({
+    type: "text",
+    text: expect.stringContaining("Plot big trades"),
+  });
+  expect((framed as { text: string }).text).toContain(
+    "Skill arguments from the user: BTCUSDT",
+  );
+  expect((userModelParts([part("")])[0] as { text: string }).text).toContain(
+    "The user gave no arguments",
+  );
+});

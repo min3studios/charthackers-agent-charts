@@ -12,7 +12,7 @@ import { readLeadingDirective } from "./directive-formatter";
  *
  * Quote   Plain quote context, without source or identity fields.
  * Text    Nonempty verbatim text; no leading /command or command chip.
- * Command One workflow or manual compaction (auto: false).
+ * Command One workflow, manual compaction (auto: false) or skill context.
  * Image   image/* MIME, with required filename and url strings.
  *
  * Valid:   [Text], [Quote, Command, Image], [Image, Image]
@@ -34,10 +34,19 @@ const ComposerPart = Schema.Union([
   }),
   Schema.Struct({
     type: Schema.Literal("context"),
-    context: Schema.Struct({
-      kind: Schema.Literal("quote"),
-      text: Schema.String,
-    }),
+    context: Schema.Union([
+      Schema.Struct({
+        kind: Schema.Literal("quote"),
+        text: Schema.String,
+      }),
+      // A Skill command; the server owns its name and instruction snapshot.
+      Schema.Struct({
+        kind: Schema.Literal("skill"),
+        name: Schema.String,
+        arguments: Schema.String,
+        instructions: Schema.String,
+      }),
+    ]),
   }),
   Schema.Struct({
     type: Schema.Literal("file"),
@@ -56,13 +65,19 @@ const ComposerPart = Schema.Union([
   }),
 ]);
 
-function hasComposerOrder(parts: readonly (typeof ComposerPart.Type)[]) {
-  let index = parts[0]?.type === "context" ? 1 : 0;
+type ComposerPart = typeof ComposerPart.Type;
+
+const isQuote = (part: ComposerPart | undefined) =>
+  part?.type === "context" && part.context.kind === "quote";
+
+function hasComposerOrder(parts: readonly ComposerPart[]) {
+  let index = isQuote(parts[0]) ? 1 : 0;
   const body = parts[index];
   if (
     body?.type === "text" ||
     body?.type === "workflow" ||
-    body?.type === "compaction"
+    body?.type === "compaction" ||
+    (body?.type === "context" && body.context.kind === "skill")
   )
     index++;
   return parts.slice(index).every((part) => part.type === "file");

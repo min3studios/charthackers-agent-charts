@@ -34,10 +34,23 @@ export async function fromPromptParts(
 ): Promise<ComposerDraft> {
   let text = "";
   let quote: ComposerDraft["quote"];
+  const restoredCommand = async (part: AgentInputs["restoreCommand"]) => {
+    const command = await restoreCommand(part);
+    const chip = directiveFormatter.serialize({
+      type: "command",
+      id: command.command,
+      label: `/${command.command}`,
+    });
+    return command.arguments ? `${chip} ${command.arguments}` : chip;
+  };
   const attachments: CompleteAttachment[] = [];
   for (const part of parseComposerParts(parts)) {
     switch (part.type) {
       case "context":
+        if (part.context.kind === "skill") {
+          text = await restoredCommand(part);
+          break;
+        }
         quote = {
           text: part.context.text,
           // assistant-ui requires an ID, but quote semantics contain only text.
@@ -48,16 +61,9 @@ export async function fromPromptParts(
         text = part.text;
         break;
       case "workflow":
-      case "compaction": {
-        const command = await restoreCommand(part);
-        text = directiveFormatter.serialize({
-          type: "command",
-          id: command.command,
-          label: `/${command.command}`,
-        });
-        if (command.arguments) text += ` ${command.arguments}`;
+      case "compaction":
+        text = await restoredCommand(part);
         break;
-      }
       case "file":
         attachments.push({
           id: crypto.randomUUID(),

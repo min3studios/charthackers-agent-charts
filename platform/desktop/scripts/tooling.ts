@@ -187,6 +187,15 @@ async function buildBackend() {
           fileName: `templates/${basename(file)}`,
           source: await readFile(join(serverDirectory, file)),
         });
+      // Shipped Skills keep their folder: skills/<name>/SKILL.md.
+      for await (const file of glob("agent/skill/skills/*/SKILL.md", {
+        cwd: serverDirectory,
+      }))
+        this.emitFile({
+          type: "asset",
+          fileName: `skills/${basename(dirname(file))}/SKILL.md`,
+          source: await readFile(join(serverDirectory, file)),
+        });
       // Prompt segments are read beside the compiled module with import.meta.url.
       for await (const file of glob("agent/**/*.txt", { cwd: serverDirectory }))
         this.emitFile({

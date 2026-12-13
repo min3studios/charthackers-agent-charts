@@ -33,4 +33,5 @@ shall be flagged immediately.
   Prompt creates fresh Plugin/Workflow services per invocation.
 - Workflow children use fresh Sessions and the same prompt engine/root Run;
   they create no Runs or copied history.
-- Provider-native skills stay with model adapters; Agent stores no authored skills.
+- Provider-native skills stay with model adapters. Authored Skills are
+  Workspace files read by [skill](skill/AGENTS.md); Agent stores none.

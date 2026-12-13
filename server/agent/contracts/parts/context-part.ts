@@ -103,6 +103,22 @@ export const PluginContext = Schema.Struct({
 /** Parsed plugin-associated context. */
 export type PluginContext = typeof PluginContext.Type;
 
+/**
+ * A Skill the user invoked as a slash command. `instructions` snapshots the
+ * SKILL.md body when sent, so history replays unchanged after later edits.
+ */
+export const SkillContext = Schema.Struct({
+  kind: Schema.Literal("skill"),
+  name: Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]{0,63}$/)),
+  arguments: Schema.String,
+  instructions: Schema.String.check(Schema.isMinLength(1)),
+})
+  .mapFields(Struct.map(Schema.mutableKey))
+  .annotate({ parseOptions: { onExcessProperty: "error" } })
+  .annotate({ identifier: "SkillContext" });
+/** Parsed invoked Skill with its arguments and instruction snapshot. */
+export type SkillContext = typeof SkillContext.Type;
+
 /** The context facts shared by model translation and UI rendering. */
 export const PartContext = Schema.Union([
   ResourceContext,
@@ -111,6 +127,7 @@ export const PartContext = Schema.Union([
   QuoteContext,
   DigInContext,
   PluginContext,
+  SkillContext,
 ]).annotate({ identifier: "PartContext" });
 /** Parsed context facts captured with a message. */
 export type PartContext = typeof PartContext.Type;
