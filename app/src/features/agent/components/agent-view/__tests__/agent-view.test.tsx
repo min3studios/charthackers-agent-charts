@@ -227,7 +227,7 @@ test("keeps transcripts, failed drafts, models, workspaces, submission status an
   expect(first.getByText("First model")).toBeVisible();
   await userEvent.click(second.getByRole("combobox", { name: "First model" }));
   await userEvent.click(
-    await screen.findByRole("option", { name: "Second model Codex" }),
+    await screen.findByRole("option", { name: "Second model" }),
   );
   expect(second.getByText("Second model")).toBeVisible();
   await userEvent.click(
@@ -411,7 +411,7 @@ test("streams new text without reparsing old Markdown and still updates model ch
   ).toBeVisible();
   await userEvent.click(screen.getByRole("combobox", { name: "Second model" }));
   await userEvent.click(
-    await screen.findByRole("option", { name: "First model Codex" }),
+    await screen.findByRole("option", { name: "First model" }),
   );
   expect(screen.getByText("First model")).toBeVisible();
 
