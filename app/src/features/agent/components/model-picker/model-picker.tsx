@@ -1,5 +1,5 @@
 // Purpose: Supply OpenChart model choices to the assistant-ui model selector.
-import { ChevronRightIcon, Loader2Icon } from "lucide-react";
+import { Loader2Icon } from "lucide-react";
 import { useState, type ComponentProps } from "react";
 import { Button } from "@openchart/app/components/ui/button";
 import { useAgentContext } from "@openchart/app/lib/agent/provider";
@@ -75,7 +75,7 @@ export function AgentModelPicker({
   );
 }
 
-/** Chooses the current conversation's next prompt model; accepted prompts stay unchanged. @example <ModelPicker providers={providers} model={model} onChange={select} /> */
+/** Chooses the current conversation's next prompt model; accepted prompts stay unchanged. A logo rail switches between providers, so the list shows one provider's tier picks and "More models" at a time. @example <ModelPicker providers={providers} model={model} onChange={select} /> */
 export function ModelPicker({
   providers,
   model,
@@ -96,12 +96,13 @@ export function ModelPicker({
     return provider.models.map((entry) => ({
       // Model IDs are unique within a provider, not across the whole catalog.
       id: JSON.stringify([provider.id, entry.id]),
+      providerID: provider.id,
       name: entry.name || entry.id,
       // Native names can repeat (e.g. a 1M-context variant), so extra models show their ID.
       description:
         isMoreModelOption(entry) && entry.name && entry.name !== entry.id
-          ? `${provider.name} · ${entry.id}`
-          : provider.name,
+          ? entry.id
+          : undefined,
       icon: Logo ? <Logo /> : undefined,
       visible: isModelMenuOption(entry),
       more: isMoreModelOption(entry),
@@ -117,14 +118,23 @@ export function ModelPicker({
         : undefined,
     }));
   });
-  const more = models.filter((entry) => entry.more);
-  const selectedIsMore = more.some(
-    (entry) =>
-      model && entry.id === JSON.stringify([model.providerID, model.modelID]),
+  const listed = providers.filter((provider) =>
+    models.some(
+      (entry) =>
+        entry.providerID === provider.id && (entry.visible || entry.more),
+    ),
   );
-  // Opens by default when the current choice lives in it; the toggle always wins.
-  const [showMore, setShowMore] = useState<boolean>();
-  const moreOpen = showMore ?? selectedIsMore;
+  // Browsing another provider is transient; each selection returns to its provider.
+  const [browsing, setBrowsing] = useState<string>();
+  const activeID =
+    (browsing && listed.some(({ id }) => id === browsing) && browsing) ||
+    (model && listed.some(({ id }) => id === model.providerID)
+      ? model.providerID
+      : listed[0]?.id);
+  const active = listed.find(({ id }) => id === activeID);
+  const shown = models.filter((entry) => entry.providerID === activeID);
+  const tiers = shown.filter((entry) => entry.visible);
+  const more = shown.filter((entry) => entry.more);
   return (
     <ModelSelectorRoot
       models={models}
@@ -132,7 +142,9 @@ export function ModelPicker({
       value={model ? JSON.stringify([model.providerID, model.modelID]) : ""}
       onValueChange={(id) => {
         const selected = models.find((entry) => entry.id === id);
-        if (selected) onChange(selected.selection);
+        if (!selected) return;
+        setBrowsing(undefined);
+        onChange(selected.selection);
       }}
       effort={model?.selectedVariant ?? ""}
       onEffortChange={(selectedVariant) => {
@@ -160,43 +172,67 @@ export function ModelPicker({
       {/* Providers can expose more effort levels than fit on one row. */}
       <ModelSelectorContent
         searchable={false}
-        className="[&_[role=radiogroup]]:flex-wrap"
+        className="w-80 [&_[role=radiogroup]]:flex-wrap"
       >
-        <ModelSelectorList>
-          <ModelSelectorEmpty />
-          <ModelSelectorGroup>
-            {models
-              .filter((entry) => entry.visible)
-              .map((entry) => (
-                <ModelSelectorItem key={entry.id} model={entry} />
-              ))}
-          </ModelSelectorGroup>
-          {more.length > 0 ? (
-            <>
-              <button
-                type="button"
-                aria-expanded={moreOpen}
-                onClick={() => setShowMore(!moreOpen)}
-                className="flex w-full items-center gap-1.5 rounded-sm px-2 py-1.5 text-left text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <ChevronRightIcon
-                  className={cn(
-                    "size-3.5 transition-transform motion-reduce:transition-none",
-                    moreOpen && "rotate-90",
-                  )}
-                />
-                More models ({more.length})
-              </button>
-              {moreOpen ? (
-                <ModelSelectorGroup>
-                  {more.map((entry) => (
-                    <ModelSelectorItem key={entry.id} model={entry} />
-                  ))}
-                </ModelSelectorGroup>
-              ) : null}
-            </>
+        <div className="flex max-h-[min(24rem,60vh)] min-h-0">
+          {listed.length > 1 ? (
+            <div
+              role="group"
+              aria-label="Providers"
+              className="flex shrink-0 flex-col gap-1 border-e border-border p-1.5"
+            >
+              {listed.map((provider) => {
+                const Logo = nativeProviderBrand(provider.id)?.Logo;
+                const current = provider.id === activeID;
+                return (
+                  <button
+                    key={provider.id}
+                    type="button"
+                    aria-label={provider.name}
+                    aria-pressed={current}
+                    title={provider.name}
+                    onClick={() => setBrowsing(provider.id)}
+                    className={cn(
+                      "relative flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [&_svg]:size-4",
+                      current && "bg-accent text-accent-foreground",
+                    )}
+                  >
+                    {Logo ? (
+                      <Logo />
+                    ) : (
+                      <span className="text-xs font-medium">
+                        {provider.name.slice(0, 2)}
+                      </span>
+                    )}
+                    {model?.providerID === provider.id ? (
+                      <span
+                        aria-hidden
+                        className="absolute end-1 top-1 size-1.5 rounded-full bg-primary"
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
           ) : null}
-        </ModelSelectorList>
+          <ModelSelectorList className="max-h-none min-w-0 flex-1 overflow-y-auto">
+            <ModelSelectorEmpty />
+            {tiers.length > 0 ? (
+              <ModelSelectorGroup heading={active?.name}>
+                {tiers.map((entry) => (
+                  <ModelSelectorItem key={entry.id} model={entry} />
+                ))}
+              </ModelSelectorGroup>
+            ) : null}
+            {more.length > 0 ? (
+              <ModelSelectorGroup heading="More models">
+                {more.map((entry) => (
+                  <ModelSelectorItem key={entry.id} model={entry} />
+                ))}
+              </ModelSelectorGroup>
+            ) : null}
+          </ModelSelectorList>
+        </div>
         <ModelSelectorEffort />
       </ModelSelectorContent>
     </ModelSelectorRoot>

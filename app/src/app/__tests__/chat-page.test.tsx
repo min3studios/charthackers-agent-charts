@@ -1050,7 +1050,7 @@ test.each(["page", "copilot"] as const)(
     expect(parentInput).toHaveTextContent("Parent draft");
     await user.click(screen.getByRole("combobox", { name: /^Test model/ }));
     await user.click(
-      await screen.findByRole("option", { name: "Other model Codex" }),
+      await screen.findByRole("option", { name: "Other model" }),
     );
     // Native button activation works with the keyboard and does not disclose inline content.
     const button = within(task).getByRole("button");
@@ -1226,7 +1226,7 @@ test.each(["page", "copilot"] as const)(
     expect(rootInput).toHaveTextContent("Parent draft");
     await user.click(screen.getByRole("combobox", { name: /^Test model/ }));
     await user.click(
-      await screen.findByRole("option", { name: "Other model Codex" }),
+      await screen.findByRole("option", { name: "Other model" }),
     );
     selectPassage(screen.getByText("Saved answer from the backend."));
     await user.click(await screen.findByRole("button", { name: "Dig in" }));
@@ -2732,7 +2732,7 @@ test("model and variant restore from each Session's latest User message, includi
   await waitFor(() => expect(input).toHaveAttribute("contenteditable", "true"));
   await user.click(screen.getByRole("combobox", { name: "Test model" }));
   await user.click(
-    await screen.findByRole("option", { name: "Other model Codex" }),
+    await screen.findByRole("option", { name: "Other model" }),
   );
   await user.click(
     screen.getByRole("combobox", { name: "Other model Default" }),
@@ -2785,7 +2785,7 @@ test("model and variant restore from each Session's latest User message, includi
   ).toBeInTheDocument();
   await user.click(screen.getByRole("combobox", { name: /^Other model/ }));
   await user.click(
-    await screen.findByRole("option", { name: "Test model Codex" }),
+    await screen.findByRole("option", { name: "Test model" }),
   );
   await user.click(screen.getByRole("button", { name: "Chat 2" }));
   await waitFor(() =>
@@ -2839,14 +2839,14 @@ test("model selection shows every provider, distinguishes shared IDs, and Defaul
   const user = userEvent.setup();
   const trigger = await screen.findByRole("combobox", { name: "Test model" });
   await user.click(trigger);
+  // Each provider lists its own models; the rail switches between them.
   expect(
-    await screen.findByRole("option", { name: "Test model Codex" }),
+    await screen.findByRole("option", { name: "Test model" }),
   ).toBeInTheDocument();
-  expect(
-    screen.getByRole("option", { name: "Test model Claude Code" }),
-  ).toBeInTheDocument();
-  expect(screen.getAllByRole("option")).toHaveLength(2);
-  await user.keyboard("{ArrowDown}{Enter}");
+  expect(screen.getAllByRole("option")).toHaveLength(1);
+  await user.click(screen.getByRole("button", { name: "Claude Code" }));
+  expect(screen.getAllByRole("option")).toHaveLength(1);
+  await user.click(screen.getByRole("option", { name: "Test model" }));
 
   await user.click(
     await screen.findByRole("combobox", { name: "Test model Default" }),
@@ -2958,7 +2958,7 @@ test("first prompt selects its Session before admission and retries there withou
   await waitFor(() => expect(input).toHaveAttribute("contenteditable", "true"));
   await user.click(screen.getByRole("combobox", { name: "Test model" }));
   await user.click(
-    await screen.findByRole("option", { name: "Other model Codex" }),
+    await screen.findByRole("option", { name: "Other model" }),
   );
   await user.type(input, "Research earnings");
   await user.click(screen.getByRole("button", { name: "Send message" }));
