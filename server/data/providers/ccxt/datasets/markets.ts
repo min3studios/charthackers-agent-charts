@@ -121,6 +121,9 @@ export const makeMarketCatalog = Effect.fn("Ccxt.makeMarketCatalog")(function* (
     // Rows are as old as the markets behind them, so stale saved markets
     // stay due for refresh until the exchange refresh lands.
     const { markets, at } = yield* exchanges.markets(exchange);
+    // The same markets as last time: nothing to rebuild or save again.
+    const known = memory.get(exchange);
+    if (known?.at === at) return known.rows;
     const rows = Object.values(markets).flatMap((market) => {
       const row = marketRow(exchange, market);
       return row ? [row] : [];

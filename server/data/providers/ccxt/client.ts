@@ -397,7 +397,8 @@ function makeWatches(
           if (
             missed.length >= watch.backfillLimit &&
             (reached === undefined ||
-              (resumed !== undefined && reached < resumed))
+              resumed === undefined ||
+              reached < resumed)
           )
             return yield* Effect.fail(
               disconnected("The gap is longer than one backfill page."),
@@ -465,6 +466,9 @@ function makeWatches(
           // A failed hub has already left the map; its readers have ended.
           if (hub.listeners.size > 0 || hubs.get(key) !== hub) return;
           const stop = Effect.gen(function* () {
+            // A hub that failed while lingering has left the map, and a newer
+            // hub may already share this pair's subscription: leave it alone.
+            if (hubs.get(key) !== hub) return;
             if (hub.producer) yield* Fiber.interrupt(hub.producer);
             if (exchange.unWatchOHLCV) {
               const unWatch = exchange.unWatchOHLCV.bind(exchange);

@@ -10,7 +10,8 @@ bindings in `feed/`, exchange instances in `client.ts`.
 - `client.ts` owns instances: created on first use, closed with the
   activation. Load markets on demand, never at activation. `client.ts` saves raw
   markets and refreshes stale ones on a separate instance; `datasets/markets.ts`
-  saves search rows. Use CCXT's rate limiter; never call CCXT outside `use`.
+  saves search rows. Use CCXT's rate limiter; call CCXT REST only through `use`.
+  Only `client.ts` calls watches and market loading directly.
 - Map CCXT errors only in `errors.ts`, subclasses before parents.
 - History pages at the documented page size and continues after the last
   candle; never fill gaps or partial candles.

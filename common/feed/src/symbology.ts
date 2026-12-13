@@ -40,13 +40,15 @@ export function parseSymbolQuery(query: string): {
   };
 }
 
-// Pair separators never distinguish symbols: `SOLUSDT` names `SOL/USDT`.
-const compact = (value: string) => value.toUpperCase().replaceAll("/", "");
+// Pair separators never distinguish symbols: `SOLUSDT` and `SOL-USDT` name
+// `SOL/USDT`. Matches the separators CCXT search ignores on the server.
+const compact = (value: string) =>
+  value.toUpperCase().replace(/[/:\-_\s]/g, "");
 
 /**
  * Stable search order shared by saved and live results: the exact symbol, then
  * symbols and then names starting with the query, then other matches. Symbols
- * compare without `/`, so `SOLUSDT` is exact for `SOL/USDT` and a prefix of
+ * compare without pair separators (`/`, `:`, `-`, `_`, spaces), so `SOLUSDT` is exact for `SOL/USDT` and a prefix of
  * `SOL/USDT:USDT`, while `OKSOL/USDT` only contains it. Within a
  * rank, a source's primary listing comes first, then symbols sort by symbol,
  * provider, venue and name. Ranks come from the query alone; source scores are

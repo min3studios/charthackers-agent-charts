@@ -731,6 +731,49 @@ describe("CCXT live bars", () => {
     );
   });
 
+  it("never lets a failed lingering watch unsubscribe the pair's next watch", async () => {
+    const exchange = fake("kraken");
+    const watch = exchange.watchOHLCV.bind(exchange);
+    let fail: ((error: unknown) => void) | undefined;
+    exchange.watchOHLCV = (...args) =>
+      fail === undefined
+        ? new Promise((_, reject) => {
+            exchange.watches += 1;
+            fail = reject;
+          })
+        : watch(...args);
+    await withExchanges(
+      [exchange],
+      (pool) =>
+        Effect.gen(function* () {
+          const retired = yield* Deferred.make<void>();
+          const first = yield* Scope.make();
+          yield* streamBars(pool, query, retired, {}).pipe(
+            Scope.provide(first),
+          );
+          yield* Effect.promise(() =>
+            vi.waitFor(() => expect(fail).toBeDefined()),
+          );
+          // The last reader leaves, so the watch lingers, then fails for good.
+          yield* Scope.close(first, Exit.void);
+          fail!(new NotSupported("kraken dropped the stream"));
+          yield* Effect.sleep("20 millis");
+          // A new reader subscribes the pair again before the linger ends.
+          const pull = yield* frames(
+            yield* streamBars(pool, query, retired, {}),
+          );
+          exchange.push([candle(2 * minute, 12)]);
+          expect((yield* pull).get(0)?.close).toBe(12);
+          // The failed watch's linger runs out without unsubscribing it.
+          yield* Effect.sleep("80 millis");
+          expect(exchange.unwatched).toEqual([]);
+          exchange.push([candle(3 * minute, 15)]);
+          expect((yield* pull).get(0)?.close).toBe(15);
+        }),
+      { watchLingerMs: 40 },
+    );
+  });
+
   it("reconnects a dropped watch and backfills the candles it missed", async () => {
     const exchange = fake("kraken", {
       candles: [candle(2 * minute, 20), candle(3 * minute, 30)],

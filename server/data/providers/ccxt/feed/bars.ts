@@ -100,13 +100,15 @@ export function ccxtBarsFeed(
         const row = frame.get(index)!;
         return { asOf: row.asOf!, final: row.final! };
       };
-      const versions = new Map(
-        [...snapshot.data].map(({ time }, index) => [
-          time,
-          version(snapshot.data, index),
-        ]),
-      );
-      let newest = snapshot.data.get(snapshot.data.numRows - 1)?.time;
+      // Only the newest bar can still change, so only its version is kept.
+      const last = snapshot.data.numRows - 1;
+      let newest =
+        last >= 0
+          ? {
+              time: snapshot.data.get(last)!.time,
+              ...version(snapshot.data, last),
+            }
+          : undefined;
       return {
         snapshot,
         updates: updates.pipe(
@@ -120,15 +122,16 @@ export function ccxtBarsFeed(
                 // earlier bars (REST bridges, polls, late exchange
                 // corrections) and of closed bars are dropped.
                 if (time < snapshot.range.from) return [];
-                if (newest !== undefined && time < newest) return [];
+                if (newest !== undefined && time < newest.time) return [];
                 const next = version(frame, index);
-                const previous = versions.get(time);
                 // Rows carry full bucket state: an older observation, or any
                 // row after the bucket closed, cannot change it.
-                if (previous && (next.asOf <= previous.asOf || previous.final))
+                if (
+                  newest?.time === time &&
+                  (next.asOf <= newest.asOf || newest.final)
+                )
                   return [];
-                versions.set(time, next);
-                newest = time;
+                newest = { time, ...next };
                 return [index];
               }),
             ),

@@ -306,11 +306,15 @@ export const streamBars = Effect.fn("Ccxt.streamBars")(function* (
   yield* Effect.addFinalizer(() => Queue.shutdown(queue));
   let ending = false;
   const end = (failure: DatasetFailure) => {
-    if (!ending) Queue.failCauseUnsafe(queue, Cause.fail(failure));
+    if (ending) return;
+    // An ended stream ignores later candles from the shared watch.
+    ending = true;
+    Queue.failCauseUnsafe(queue, Cause.fail(failure));
   };
   const offer = Effect.fn("Ccxt.offerCandles")(function* (
     candles: readonly OHLCV[],
   ) {
+    if (ending) return;
     const rows = yield* candleRows(
       candles,
       timeframe,

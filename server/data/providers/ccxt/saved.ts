@@ -18,6 +18,9 @@ export const readSaved = <A>(
         Effect.orElseSucceed(() => undefined),
       );
 
+/** Counts writes to give each temporary file its own name. */
+let saves = 0;
+
 /** Replace `path` with `value` as JSON through a temporary file and rename,
  * so readers never see a partial file. Without a path nothing is saved;
  * failures are logged as `what` with `context` and never fail the caller.
@@ -30,7 +33,8 @@ export const saveAtomically = (
   context: Readonly<Record<string, unknown>>,
 ): Effect.Effect<void> => {
   if (path === undefined) return Effect.void;
-  const temporary = `${path}.${process.pid}.tmp`;
+  // Unique per write, so overlapping saves of one path never share a file.
+  const temporary = `${path}.${process.pid}.${(saves += 1)}.tmp`;
   return Effect.tryPromise(async () => {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(temporary, JSON.stringify(value), "utf8");
