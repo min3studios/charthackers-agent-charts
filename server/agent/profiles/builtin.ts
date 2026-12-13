@@ -56,6 +56,7 @@ export function registerBuiltins(
       { action: "dataset_select", resource: "*", decision: "allow" },
       { action: "tea_check", resource: "*", decision: "allow" },
       { action: "tea_run", resource: "*", decision: "allow" },
+      { action: "skill", resource: "*", decision: "allow" },
     );
   });
   draft.update("title", (info) => {

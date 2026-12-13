@@ -93,8 +93,11 @@ exposure and observed price response independently, and reviews counterevidence
 with at most one follow-up. Missing evidence can leave every candidate unresolved.
 For example: `/find-laggers NVDA rallied after earnings; find US downstream laggards`.
 
-The app reads this catalog through React Query. `type` (`workflow` or
-`compaction`) selects the menu icon; command names are never hardcoded in the
+Workspace Skills are appended after these definitions as `type: 'skill'`
+commands; see [Skills](skills.md).
+
+The app reads this catalog through React Query. `type` (`workflow`, `compaction` or
+`skill`) selects the menu icon; command names are never hardcoded in the
 composer. The assistant-ui menu and trigger primitives own selection
 and keyboard navigation. Selecting a command inserts an assistant-ui Directive chip;
 arguments remain editable text. Selection does not execute or submit anything.

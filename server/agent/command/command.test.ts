@@ -260,6 +260,14 @@ test("tRPC builds wire-safe Parts without admission; prompt owns composition val
           "Usage: <stock move or event, optional market and horizon>. Example: NVDA rallied after earnings; find US downstream laggards.",
         hints: ["$ARGUMENTS"],
       },
+      // Shipped Skills follow the built-in commands.
+      {
+        name: "create-skill",
+        type: "skill",
+        description: expect.any(String),
+        argumentHint: "<name> <what the skill should do>",
+        hints: [],
+      },
     ]);
     const parts = await client.agent.buildCommand.mutate(request);
     expect(parts).toEqual(expected);

@@ -12,7 +12,9 @@ import {
   toolCallStream,
   type AcceptedToolCall,
 } from "@openchart/server/agent/llm/tool-call";
-import { Clock, Effect, Schema } from "effect";
+import { Clock, Effect, Option, Schema } from "effect";
+import { Skills } from "@openchart/server/agent/skill/skill";
+import { skillIndex } from "@openchart/server/agent/tool/tools/skill";
 import { createAssistant } from "./assistant";
 import { prepareStepHistory } from "./history";
 import type { TurnStep } from "./execute";
@@ -67,6 +69,12 @@ export const processStep = Effect.fn("Prompt.processStep")(function* (
     acceptedCallID: call?.callID,
   });
   const now = yield* Clock.currentTimeMillis;
+  const skills = yield* Effect.serviceOption(Skills).pipe(
+    Effect.flatMap((service) =>
+      Option.isSome(service) ? service.value.list() : Effect.succeed([]),
+    ),
+  );
+  const skillSection = skillIndex(skills);
   const execution = processor.process({
     model: input.model,
     cwd: input.cwd,
@@ -77,6 +85,7 @@ export const processStep = Effect.fn("Prompt.processStep")(function* (
     system: [
       `You are powered by the model named ${input.model.id}. The exact model ID is ${input.model.providerID}/${input.model.id}`,
       `Today's date: ${new Date(now).toDateString()}`,
+      ...(skillSection ? [skillSection] : []),
     ],
     messages: [
       ...messages,

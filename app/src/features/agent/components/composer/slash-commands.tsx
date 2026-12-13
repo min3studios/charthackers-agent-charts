@@ -5,7 +5,12 @@ import {
   unstable_useTriggerPopoverScopeContext,
 } from "@assistant-ui/react";
 import type { DirectiveChipProps } from "@assistant-ui/react-lexical";
-import { Minimize2Icon, WorkflowIcon, type LucideIcon } from "lucide-react";
+import {
+  Minimize2Icon,
+  SparklesIcon,
+  WorkflowIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { useLayoutEffect, useRef, type ComponentProps } from "react";
 import { useAgentContext } from "@openchart/app/lib/agent/provider";
 import type { Agent } from "@openchart/app/lib/agent/use-agent";
@@ -21,6 +26,7 @@ type Command = NonNullable<Agent["commands"]["data"]>[number];
 const icons = {
   workflow: WorkflowIcon,
   compaction: Minimize2Icon,
+  skill: SparklesIcon,
 } satisfies Record<Command["type"], LucideIcon>;
 
 const matchLeadingCommand: NonNullable<

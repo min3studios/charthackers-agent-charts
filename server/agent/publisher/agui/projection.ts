@@ -34,6 +34,8 @@ function contextText({ context }: ContextPart): string | undefined {
       return `${context.resource}: ${context.id}`;
     case "session":
       return `Session: ${context.sessionId}`;
+    case "skill":
+      return `/${context.name}${context.arguments ? ` ${context.arguments}` : ""}`;
   }
 }
 
