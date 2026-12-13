@@ -10,6 +10,13 @@ import type { AppTransport } from "@openchart/app/lib/transport/transport";
 import { AppHostProvider } from "@openchart/app/lib/host/host";
 import { testAppHost } from "@openchart/app/testing/test-utils";
 
+// Account entry points are off in this build; the account row is tested both ways.
+const accounts = vi.hoisted(() => ({ enabled: true }));
+vi.mock("@openchart/app/features/account/accounts-enabled", () => ({
+  get ACCOUNTS_ENABLED() {
+    return accounts.enabled;
+  },
+}));
 vi.mock("@clerk/react", () => ({
   UserAvatar: () => <span />,
   useClerk: () => ({ openSignIn: vi.fn() }),
@@ -36,7 +43,7 @@ vi.mock("@openchart/app/app/routes/settings/provider-access", () => ({
   useRefreshProviderAccess: () => ({ mutate: vi.fn() }),
 }));
 
-test("a downloaded update replaces the ChartHackers and GitHub icons on the account row", () => {
+function mountSidebar() {
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addEventListener() {},
@@ -64,6 +71,26 @@ test("a downloaded update replaces the ChartHackers and GitHub icons on the acco
       </AppHostProvider>
     </MemoryRouter>,
   );
+  return (release: string) => announce(release);
+}
+
+test("with accounts disabled the row shows only the community links, never Sign in or Profile", () => {
+  accounts.enabled = false;
+  try {
+    mountSidebar();
+    expect(screen.getByRole("link", { name: "ChartHackers" })).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Xiaowen Zhang" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Sign in")).not.toBeInTheDocument();
+  } finally {
+    accounts.enabled = true;
+    vi.unstubAllGlobals();
+  }
+});
+
+test("a downloaded update replaces the ChartHackers and GitHub icons on the account row", () => {
+  const announceUpdate = mountSidebar();
   const restart = { name: "Restart to install OpenChart 0.1.10" };
   expect(screen.getByRole("link", { name: "ChartHackers" })).toHaveAttribute(
     "href",
@@ -73,7 +100,7 @@ test("a downloaded update replaces the ChartHackers and GitHub icons on the acco
     screen.getByRole("link", { name: "Built on OpenChart" }),
   ).toHaveAttribute("href", communityUrls.github);
   expect(screen.queryByRole("button", restart)).not.toBeInTheDocument();
-  act(() => announce("OpenChart 0.1.10"));
+  act(() => announceUpdate("OpenChart 0.1.10"));
   expect(screen.getByRole("button", restart)).toBeInTheDocument();
   expect(
     screen.queryByRole("link", { name: "ChartHackers" }),
