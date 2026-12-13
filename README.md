@@ -40,7 +40,10 @@ alert, and explain the move.
 ## Run from source
 
 Requires [Node.js 24](https://nodejs.org/en/download), npm 11.11+,
-[Bun](https://bun.sh/docs/installation) and [Just](https://just.systems/man/en/).
+[Bun 1.4.2 or newer](https://bun.sh/docs/installation) and
+[Just](https://just.systems/man/en/). `just install` refuses older Bun releases:
+they install Tea with a duplicate Arrow library, which breaks indicators and alerts
+with "Tea metadata could not be encoded".
 
 ```sh
 just install --frozen-lockfile

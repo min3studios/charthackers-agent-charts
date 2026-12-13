@@ -3,8 +3,34 @@
 default: check
 
 # Install OpenChart dependencies and update its lockfile.
-install *flags: tea-install
+install *flags: bun-version tea-install
     bun install {{flags}}
+    @just install-check
+
+# Refuse Bun releases older than package.json's packageManager pin. Older Bun
+# copies vendor/tea with its own node_modules, loading a second apache-arrow
+# that breaks Tea metadata encoding at runtime ("Tea metadata could not be encoded").
+bun-version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    expected="$(node -p 'require("./package.json").packageManager.split("@")[1]')"
+    actual="$(bun --version)"
+    if [ "$(printf '%s\n%s\n' "$expected" "$actual" | sort -V | head -n1)" != "$expected" ]; then
+      echo "Bun $actual is older than the pinned Bun $expected." >&2
+      echo "Run 'bun upgrade', or install once with: npx bun@$expected install --frozen-lockfile" >&2
+      exit 1
+    fi
+
+# Fail when the workspace holds a nested Tea dependency tree (a stale or wrong-Bun install).
+install-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -d server/node_modules/tea/node_modules ]; then
+      echo "server/node_modules/tea contains its own node_modules, so Tea would load a second apache-arrow." >&2
+      echo "Reinstall with the pinned Bun: rm -rf server/node_modules/tea && just install --frozen-lockfile" >&2
+      exit 1
+    fi
+
 
 # Build the vendored package before Bun copies its public JS/declarations.
 tea-install:
@@ -22,7 +48,7 @@ workspace-benchmark:
 
 # Run the shared application in Electron; main hosts the OpenChart server in a utility process.
 # `just desktop test-account` signs in as the shared Clerk development test user.
-desktop *option:
+desktop *option: install-check
     npm --prefix platform/desktop run dev -- {{option}}
 
 # Start the Agent backend demo or the Access Electron demo.
