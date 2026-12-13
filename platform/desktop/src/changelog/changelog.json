@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.2.0",
+    "date": "2026-12-13",
+    "items": [
+      "First ChartHackers release: new look, dark theme by default and ChartHackers links in the sidebar.",
+      "Choose the newest Claude and ChatGPT models, including Fable 5.2, Opus 5.5, Haiku 5.5 and GPT-6.3 Astra.",
+      "Switch providers from the logo rail in the model picker; every other model you can use is under More models.",
+      "Fixed text from responses Claude discarded staying in the chat.",
+      "Fixed \"Tea metadata could not be encoded\" errors when starting the app after installing with an older Bun.",
+      "Removed the unused OpenChart sign-in, and builds no longer update themselves to stock OpenChart."
+    ]
+  },
+  {
     "version": "0.1.25",
     "date": "2026-11-10",
     "items": [
@@ -110,8 +122,8 @@
     "date": "2026-10-06",
     "items": [
       "You can now use OpenChart without signing in; sign in from the sidebar when you want OpenChart Cloud.",
-      "Settings \u2192 Data Providers offers Sign in for OpenChart Cloud instead of an error while you're signed out.",
-      "Fixed deleting the open dashboard getting stuck on Deleting\u2026 or ending on a load error.",
+      "Settings → Data Providers offers Sign in for OpenChart Cloud instead of an error while you're signed out.",
+      "Fixed deleting the open dashboard getting stuck on Deleting… or ending on a load error.",
       "Opening a deleted dashboard now says it's no longer available, with a link home."
     ]
   },
@@ -143,7 +155,7 @@
     "version": "0.1.10",
     "date": "2026-10-05",
     "items": [
-      "OpenChart Cloud adds US stock, ETF and crypto data; subscribe or redeem an invite in Settings \u2192 Subscription.",
+      "OpenChart Cloud adds US stock, ETF and crypto data; subscribe or redeem an invite in Settings → Subscription.",
       "The indicator library previews every study on real market history, with how to read it and its inputs.",
       "Add Volume Profile from the chart menu and Session Volume Profile from the library, with their own bars and colors.",
       "Antigravity joins Claude Code and Codex as a model provider, and the model picker offers Sonnet 5.5 and Sol 6.1.",
@@ -193,14 +205,14 @@
     "items": [
       "Error messages now close on their own after a few seconds instead of piling up.",
       "A ready update now appears as a button beside your account instead of a dialog.",
-      "Settings \u2192 Changelog lists what changed in each release."
+      "Settings → Changelog lists what changed in each release."
     ]
   },
   {
     "version": "0.1.5",
     "date": "2026-09-23",
     "items": [
-      "Settings \u2192 Models installs Codex and Claude Code for you and walks through signing in.",
+      "Settings → Models installs Codex and Claude Code for you and walks through signing in.",
       "Codex and Claude Code follow the new Permissions setting: Ask, Auto, or Always allow (the default).",
       "GPT-6 Sol and Luna are available, and Claude models now show full names such as Opus 5.5.",
       "Fixed a dark band above the message box when content scrolled beneath it."
