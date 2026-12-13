@@ -1,6 +1,9 @@
 // Purpose: Bounds V2 test workers while retaining per-file isolation.
 
 import { configDefaults, defineConfig } from "vitest/config";
+import { pinTestLocale } from "./app/tooling/test-locale";
+
+pinTestLocale();
 
 export default defineConfig({
   test: {
