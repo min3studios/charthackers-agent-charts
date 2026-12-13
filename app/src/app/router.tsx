@@ -129,6 +129,12 @@ export const createAppRouter = (
           }),
         },
         {
+          path: "settings/skills",
+          lazy: async () => ({
+            Component: (await import("./routes/settings/skills")).default,
+          }),
+        },
+        {
           path: "settings/changelog",
           lazy: async () => ({
             Component: (await import("./routes/settings/changelog")).default,

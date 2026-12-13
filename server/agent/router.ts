@@ -1,4 +1,5 @@
 import { Question } from "@openchart/server/agent/question";
+import { SkillName, Skills } from "@openchart/server/agent/skill/skill";
 // Purpose: Admits canonical agent prompts through the V2 tRPC boundary.
 import { trpc } from "@openchart/server/lib/trpc";
 import { Effect, Schema } from "effect";
@@ -42,6 +43,28 @@ export const agentRouter = trpc.router({
   commands: trpc.procedure.query(({ ctx }) =>
     ctx.runtime.runPromise(listCommands()),
   ),
+  skills: trpc.procedure.query(({ ctx }) =>
+    ctx.runtime.runPromise(Skills.use((skills) => skills.list())),
+  ),
+  installSkill: trpc.procedure
+    .input(
+      Schema.toStandardSchemaV1(
+        Schema.Struct({
+          text: Schema.String.check(Schema.isMaxLength(256 * 1024)),
+          replace: Schema.Boolean,
+        }),
+      ),
+    )
+    .mutation(({ ctx, input }) =>
+      ctx.runtime.runPromise(
+        Skills.use((skills) => skills.install(input.text, input.replace)),
+      ),
+    ),
+  removeSkill: trpc.procedure
+    .input(Schema.toStandardSchemaV1(Schema.Struct({ name: SkillName })))
+    .mutation(({ ctx, input }) =>
+      ctx.runtime.runPromise(Skills.use((skills) => skills.remove(input.name))),
+    ),
   buildCommand: trpc.procedure
     .input(Schema.toStandardSchemaV1(BuildCommandRequest))
     .mutation(({ ctx, input }) => ctx.runtime.runPromise(buildCommand(input))),

@@ -262,3 +262,48 @@ test("save_skill asks first, validates, refuses silent overwrites and replaces o
     await runtime.runPromise(Skills.use((skills) => skills.get("denied"))),
   ).toBeUndefined();
 });
+
+test("tRPC lists shipped flags, installs uploads byte for byte, and removes whole folders", async () => {
+  const home = temporaryHome();
+  const runtime = makeRuntime({
+    home,
+    models: { fetchEnabled: false, userAgent: "skill-rpc-test" },
+  });
+  runtimes.push(runtime);
+  await runtime.context();
+  const rpc = router.createCaller({ runtime });
+  const upload = skillFile("bubble-trades", "Plot big trades");
+
+  expect(
+    await rpc.agent.installSkill({ text: upload, replace: false }),
+  ).toEqual({
+    created: true,
+    skill: expect.objectContaining({ name: "bubble-trades", shipped: false }),
+  });
+  // Unknown front matter (license) survives an upload.
+  const folder = path.join(home, "workspaces/default/skills/bubble-trades");
+  expect(await readFile(path.join(folder, "SKILL.md"), "utf8")).toBe(upload);
+  await expect(
+    rpc.agent.installSkill({ text: upload, replace: false }),
+  ).rejects.toMatchObject({
+    code: "CONFLICT",
+    message: "A skill named bubble-trades already exists.",
+  });
+  await expect(
+    rpc.agent.installSkill({ text: "no header", replace: true }),
+  ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+  expect(
+    (await rpc.agent.skills()).map(({ name, shipped }) => [name, shipped]),
+  ).toEqual([
+    ["bubble-trades", false],
+    ["create-skill", true],
+  ]);
+  await writeFile(path.join(folder, "template.widget.tsx"), "export {}");
+  await rpc.agent.removeSkill({ name: "bubble-trades" });
+  await expect(readdir(folder)).rejects.toThrow();
+  await rpc.agent.removeSkill({ name: "bubble-trades" });
+  expect((await rpc.agent.commands()).map(({ name }) => name)).not.toContain(
+    "bubble-trades",
+  );
+});

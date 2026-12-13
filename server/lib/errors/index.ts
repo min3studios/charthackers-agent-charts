@@ -32,6 +32,11 @@ import {
   UnknownCommand,
   UnsupportedCommandPart,
 } from "@openchart/server/agent/command/errors";
+import {
+  SkillExists,
+  SkillInvalid,
+  SkillWriteFailed,
+} from "@openchart/server/agent/skill/errors";
 
 import { Auth } from "@openchart/server/access/auth";
 import { Billing } from "@openchart/server/access/billing";
@@ -247,6 +252,24 @@ export function failureFor(
   cause: unknown,
   fallback: TRPC_ERROR_CODE_KEY = "INTERNAL_SERVER_ERROR",
 ): Failure {
+  if (cause instanceof SkillInvalid)
+    return failure(
+      "BAD_REQUEST",
+      "skill.invalid",
+      `This isn't a valid skill: ${cause.reason}.`,
+    );
+  if (cause instanceof SkillExists)
+    return failure(
+      "CONFLICT",
+      "skill.exists",
+      `A skill named ${cause.name} already exists.`,
+    );
+  if (cause instanceof SkillWriteFailed)
+    return failure(
+      "INTERNAL_SERVER_ERROR",
+      "skill.write_failed",
+      `The ${cause.name || "skill"} files couldn't be changed. Try again.`,
+    );
   if (cause instanceof UnknownCommand)
     return failure(
       "NOT_FOUND",

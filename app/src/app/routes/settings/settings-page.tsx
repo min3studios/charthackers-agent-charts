@@ -7,6 +7,7 @@ import {
   Palette,
   ScrollText,
   SlidersHorizontal,
+  Sparkles,
   UserRound,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -32,6 +33,7 @@ export const settingsSections = [
   { path: "/app/settings/interface", title: "Appearance", icon: Palette },
   { path: "/app/settings/alerts", title: "Alerts", icon: Bell },
   { path: "/app/settings/models", title: "Models", icon: SlidersHorizontal },
+  { path: "/app/settings/skills", title: "Skills", icon: Sparkles },
   { path: "/app/settings/providers", title: "Data Providers", icon: Database },
   { path: "/app/settings/changelog", title: "Changelog", icon: ScrollText },
 ] as const;

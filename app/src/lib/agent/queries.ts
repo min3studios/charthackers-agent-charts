@@ -40,6 +40,7 @@ export const agentQueryKeys = {
       ? (["agent", "provider-setup", url, providerID] as const)
       : (["agent", "provider-setup", url] as const),
   commands: (url: string) => ["agent", "commands", url] as const,
+  skills: (url: string) => ["agent", "skills", url] as const,
   transcript: (url: string, sessionID: string) =>
     ["agent", "transcript", url, sessionID] as const,
 };
@@ -125,6 +126,43 @@ export function commandsQueryOptions(remote: AgentClient) {
   });
 }
 
+/** Reads Workspace Skills for management; the command menu uses commands. @example useQuery(skillsQueryOptions(remote)); */
+export function skillsQueryOptions(remote: AgentClient) {
+  return queryOptions({
+    meta: { errorTitle: "Couldn’t load skills" },
+    queryKey: agentQueryKeys.skills(remote.transport.url),
+    queryFn: ({ signal }) => remote.skills({ signal }),
+  });
+}
+
+/**
+ * Installs or deletes a Skill, then refreshes Skills and the command menu.
+ * Failures surface through the mutation; nothing is retried.
+ * @example const { install, remove } = useSkillMutations(remote);
+ */
+export function useSkillMutations(remote: AgentClient) {
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    Promise.all(
+      [
+        agentQueryKeys.skills(remote.transport.url),
+        agentQueryKeys.commands(remote.transport.url),
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    );
+  // Install callers report failures themselves: a conflict offers Replace.
+  const install = useMutation({
+    meta: { silent: true },
+    mutationFn: remote.installSkill,
+    onSettled: refresh,
+  });
+  const remove = useMutation({
+    meta: { errorTitle: "Couldn’t delete skill" },
+    mutationFn: remote.removeSkill,
+    onSettled: refresh,
+  });
+  return { install, remove };
+}
+
 /** Lists root chats and Chart Explain Sessions by the selected timestamp, newest first. @example const sessions = useSessions(remote); */
 export function useSessions(
   remote: AgentClient,
@@ -192,7 +230,12 @@ export function subscribeQueryInvalidation(
 ) {
   return merge(
     remote.directoryChanges.pipe(
-      map(() => agentQueryKeys.sessions(remote.transport.url)),
+      // The Agent may have saved a Skill during the turn that changed a Session.
+      mergeMap(() => [
+        agentQueryKeys.sessions(remote.transport.url),
+        agentQueryKeys.commands(remote.transport.url),
+        agentQueryKeys.skills(remote.transport.url),
+      ]),
     ),
     remote.events.pipe(
       filter((frame) => frame.kind === "ready"),
