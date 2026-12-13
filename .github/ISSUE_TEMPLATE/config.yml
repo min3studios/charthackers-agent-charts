@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: ChartHackers community
+    url: https://charthackers.com/
+    about: Questions about trading, setups and the community.
+  - name: Security vulnerability
+    url: https://github.com/min3studios/charthackers-agent-charts/security/advisories/new
+    about: Report security issues privately, never in a public issue.

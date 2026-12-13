@@ -1,0 +1,3 @@
+# Default reviewers for every change. Add owners per area as the team grows,
+# for example: /common/models/ @some-models-maintainer
+* @min3studios

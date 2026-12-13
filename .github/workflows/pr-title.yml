@@ -1,0 +1,31 @@
+name: PR title
+
+# Squash merges use the PR title as the commit on main, so it must be a
+# Conventional Commit. See CONTRIBUTING.md#commits.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  conventional-title:
+    name: PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check Conventional Commit format
+        env:
+          # Passed through the environment, never interpolated into the script.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|chore|docs|refactor|perf|test|build|ci|style|revert)(\([a-z0-9][a-z0-9/-]*\))?!?: [^ ].{2,}$'
+          if printf '%s' "$TITLE" | grep -Eq "$pattern" && [ "${#TITLE}" -le 100 ]; then
+            echo "PR title OK: $TITLE"
+          else
+            echo "::error::PR title must look like 'type(scope): summary' (max 100 characters)."
+            echo "::error::Allowed types: feat fix chore docs refactor perf test build ci style revert."
+            echo "Received: $TITLE"
+            exit 1
+          fi

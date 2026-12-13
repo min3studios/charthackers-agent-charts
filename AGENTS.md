@@ -17,7 +17,8 @@ AGENTS.md and [architecture](docs/architecture/code-organization.md) before edit
 ## Commands and documentation
 
 Run commands from the repository root through `just`: `install`, `desktop`,
-`check`, `format-fix`. `just check` must pass before opening a PR.
+`check`, `format-fix`. `just check` must pass before opening a PR. Follow
+[CONTRIBUTING.md](CONTRIBUTING.md) for branches, commits and PRs; never push to `main`.
 Public APIs need self-contained TSDoc covering behavior, ownership, cleanup,
 failures, and examples. Keep local AGENTS.md files under 200 words.
 
