@@ -16,6 +16,8 @@ import { createSessionStore } from "@openchart/app/lib/agent/session-store";
 import {
   agentQueryKeys,
   commandsQueryOptions,
+  skillsQueryOptions,
+  useSkillMutations,
   providerSetupQueryOptions,
   subscribeQueryInvalidation,
   useArchiveSession,
@@ -102,6 +104,9 @@ export function useAgent({
     ),
   });
   const commands = useQuery(commandsQueryOptions(remote));
+  const skills = useQuery(skillsQueryOptions(remote));
+  const { install: installSkill, remove: removeSkill } =
+    useSkillMutations(remote);
   const config = useQuery(configQueryOptions(transport));
   const createSession = useCreateSession(remote);
   const archiveSession = useArchiveSession(remote);
@@ -164,6 +169,9 @@ export function useAgent({
     modelProviders,
     providerSetup,
     commands,
+    skills,
+    installSkill,
+    removeSkill,
     defaultModel,
     createSession,
     archiveSession,

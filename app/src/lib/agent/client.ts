@@ -121,6 +121,12 @@ export function createAgentClient(transport: AppTransport) {
       client.models.list.query(undefined, request),
     commands: (request: { signal?: AbortSignal } = {}) =>
       client.agent.commands.query(undefined, request),
+    skills: (request: { signal?: AbortSignal } = {}) =>
+      client.agent.skills.query(undefined, request),
+    installSkill: (input: AgentInputs["installSkill"]) =>
+      client.agent.installSkill.mutate(input),
+    removeSkill: (input: AgentInputs["removeSkill"]) =>
+      client.agent.removeSkill.mutate(input),
     buildCommand: (input: AgentInputs["buildCommand"]) =>
       client.agent.buildCommand.mutate(input),
     restoreCommand: (input: AgentInputs["restoreCommand"]) =>

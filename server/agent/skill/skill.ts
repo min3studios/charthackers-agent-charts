@@ -28,11 +28,13 @@ export interface Skill {
   readonly argumentHint?: string;
   readonly path: string;
   readonly instructions: string;
+  /** Shipped with the app; deleting it only lasts until the next startup. */
+  readonly shipped: boolean;
 }
 
 /** Why a SKILL.md was rejected; parsing never throws. */
 export type SkillParseResult =
-  | { readonly ok: true; readonly skill: Omit<Skill, "path"> }
+  | { readonly ok: true; readonly skill: Omit<Skill, "path" | "shipped"> }
   | { readonly ok: false; readonly reason: string };
 
 /**
@@ -137,6 +139,26 @@ export class Skills extends Context.Service<
       { readonly skill: Skill; readonly created: boolean },
       SkillInvalid | SkillExists | SkillWriteFailed
     >;
+    /**
+     * Installs a whole SKILL.md (for example an upload) byte for byte, so
+     * front matter keys OpenChart ignores survive. The same checks and
+     * failures as `save` apply.
+     * @example yield* skills.install(text, false);
+     */
+    readonly install: (
+      text: string,
+      replace: boolean,
+    ) => Effect.Effect<
+      { readonly skill: Skill; readonly created: boolean },
+      SkillInvalid | SkillExists | SkillWriteFailed
+    >;
+    /**
+     * Deletes `skills/<name>/` and every file in it; a missing Skill is
+     * already removed. A shipped Skill returns on the next startup. Fails with
+     * SkillWriteFailed.
+     * @example yield* skills.remove("scalp-levels");
+     */
+    readonly remove: (name: string) => Effect.Effect<void, SkillWriteFailed>;
   }
 >()("@openchart/server/Skills") {}
 
@@ -152,6 +174,7 @@ export const SkillsLayer = Layer.effect(
     const workspaceId = yield* Transactor.run(
       workspaceResource.transitions.getDefault(),
     );
+    const shipped = new Set(yield* shippedSkillNames());
     const read = Effect.fn("Skills.read")(function* (name: string) {
       if (!Schema.is(SkillName)(name)) return undefined;
       const workspace = yield* workspaces.open(workspaceId);
@@ -174,7 +197,11 @@ export const SkillsLayer = Layer.effect(
         );
         return undefined;
       }
-      return { ...parsed.skill, path: relative } satisfies Skill;
+      return {
+        ...parsed.skill,
+        path: relative,
+        shipped: shipped.has(name),
+      } satisfies Skill;
     });
     const get = (name: string) =>
       read(name).pipe(
@@ -199,13 +226,12 @@ export const SkillsLayer = Layer.effect(
       });
       return skills.filter((skill) => skill !== undefined);
     });
-    const save = Effect.fn("Skills.save")(
-      function* (draft: SkillDraft, replace: boolean) {
-        const text = formatSkill(draft);
+    const install = Effect.fn("Skills.install")(
+      function* (text: string, replace: boolean) {
         const parsed = parseSkill(text);
         if (!parsed.ok)
           return yield* new SkillInvalid({
-            name: draft.name,
+            name: declaredName(text),
             reason: parsed.reason,
           });
         const { name } = parsed.skill;
@@ -221,22 +247,45 @@ export const SkillsLayer = Layer.effect(
           return yield* new SkillExists({ name, path: relative });
         yield* workspace.write(relative, text, current);
         return {
-          skill: { ...parsed.skill, path: relative },
+          skill: {
+            ...parsed.skill,
+            path: relative,
+            shipped: shipped.has(name),
+          },
           created: current === null,
         };
       },
-      (effect, draft) =>
+      (effect, text) =>
         effect.pipe(
           Effect.catchIf(
             (error) =>
               !(error instanceof SkillInvalid || error instanceof SkillExists),
             (cause) =>
-              Effect.fail(new SkillWriteFailed({ name: draft.name, cause })),
+              Effect.fail(
+                new SkillWriteFailed({ name: declaredName(text), cause }),
+              ),
           ),
         ),
     );
+    const remove = Effect.fn("Skills.remove")(
+      function* (name: string) {
+        const folder = yield* Schema.decodeUnknownEffect(SkillName)(name);
+        const workspace = yield* workspaces.open(workspaceId);
+        const relative = yield* Schema.decodeUnknownEffect(DirectoryPath)(
+          `${SKILLS_DIRECTORY}/${folder}`,
+        );
+        if (relative === "") return;
+        yield* workspace.removeDirectory(relative);
+      },
+      (effect, name) =>
+        effect.pipe(
+          Effect.mapError((cause) => new SkillWriteFailed({ name, cause })),
+        ),
+    );
     return Skills.of({
-      save,
+      save: (draft, replace) => install(formatSkill(draft), replace),
+      install,
+      remove,
       list: () =>
         list().pipe(
           Effect.catch((error) =>
@@ -250,6 +299,21 @@ export const SkillsLayer = Layer.effect(
   }),
 );
 
+// Best-effort name for error messages about a file that may not parse.
+const declaredName = (text: string) =>
+  /^name\s*:\s*["']?([^"'\r\n]*)/m.exec(text)?.[1]?.trim() ?? "";
+
+const shippedDirectory = () =>
+  fileURLToPath(new URL("./skills/", import.meta.url));
+
+// Names of the Skills bundled with this build; a missing folder ships none.
+const shippedSkillNames = () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const names = yield* fs.readDirectory(shippedDirectory());
+    return names.filter((name) => Schema.is(SkillName)(name));
+  }).pipe(Effect.orElseSucceed(() => [] as string[]));
+
 /**
  * Installs each shipped Skill missing from the default Workspace at startup.
  * Disk stays authoritative, as with workflows: edits survive restarts and a
@@ -259,14 +323,13 @@ export const SkillsLayer = Layer.effect(
 export const ensureDefaultSkills = Effect.fn("Skills.ensureDefaults")(
   function* () {
     const fs = yield* FileSystem.FileSystem;
-    const directory = fileURLToPath(new URL("./skills/", import.meta.url));
+    const directory = shippedDirectory();
     const workspaceId = yield* Transactor.run(
       workspaceResource.transitions.getDefault(),
     );
     const workspace = yield* (yield* Workspaces).open(workspaceId);
-    const names = yield* fs.readDirectory(directory);
     yield* Effect.forEach(
-      names.filter((name) => Schema.is(SkillName)(name)),
+      yield* shippedSkillNames(),
       (name) =>
         Effect.gen(function* () {
           const relative = yield* Schema.decodeUnknownEffect(RelPath)(

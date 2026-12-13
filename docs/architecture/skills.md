@@ -40,6 +40,11 @@ flowchart LR
   it parses back to the same fields. It never overwrites unless asked to
   replace, uses the file's hash so concurrent edits are not lost, and stays on
   ask so the user approves every save. The shipped `/create-skill` uses it.
+- **Settings → Skills.** Lists every Skill (shipped ones marked Built-in),
+  opens its file in the Workspace, installs an uploaded `SKILL.md` byte for
+  byte (asking before replacing), and deletes user Skill folders. Shipped
+  Skills cannot be deleted there because startup restores them. The command
+  menu refreshes after each install, delete or Session update.
 - **Precedence.** Built-in slash commands keep their names; a Skill with the
   same name is listed for the Agent but not as a command.
 - **Trust.** Skills are instructions only. Tools keep their normal permission
