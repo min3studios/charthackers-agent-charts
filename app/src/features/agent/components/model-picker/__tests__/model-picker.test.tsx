@@ -100,9 +100,16 @@ test("menus offer only present tiers with native names, efforts, and saved tier 
     "gpt-5.6-sol",
     "gpt-5.6-terra",
     "gpt-5.6-luna",
-    "future-model",
   ]);
+  // More models starts collapsed; expanding shows the rest.
+  const more = screen.getByRole("button", { name: "More models (1)" });
+  expect(more).toHaveAttribute("aria-expanded", "false");
+  await user.click(more);
+  expect(options().at(-1)).toBe("future-model");
+  // Switching providers collapses it again.
   await user.click(screen.getByRole("button", { name: "Claude Code" }));
+  expect(options()).toEqual(["fable[1m]"]);
+  await user.click(screen.getByRole("button", { name: "More models (3)" }));
   expect(options()).toEqual([
     "fable[1m]",
     // More models follow the tier table's preference order.
@@ -166,8 +173,11 @@ test("more models lists non-tier natives by exact ID and hides CLI-hidden models
   ).not.toBeInTheDocument();
   expect(
     screen.getAllByRole("option").map((option) => option.textContent),
+  ).toEqual(["gpt-6-astra"]);
+  await user.click(screen.getByRole("button", { name: "More models (1)" }));
+  expect(
+    screen.getAllByRole("option").map((option) => option.textContent),
   ).toEqual(["gpt-6-astra", "future-model"]);
-  expect(screen.getByText("More models")).toBeInTheDocument();
   expect(
     screen.queryByRole("option", { name: "internal-model" }),
   ).not.toBeInTheDocument();
@@ -184,10 +194,15 @@ test("more models lists non-tier natives by exact ID and hides CLI-hidden models
     />,
   );
   await user.click(screen.getByRole("combobox", { name: "future-model" }));
+  // It opens by itself when the current model lives there, and still collapses.
+  const toggle = screen.getByRole("button", { name: "More models (1)" });
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
   expect(screen.getByRole("option", { name: "future-model" })).toHaveAttribute(
     "aria-selected",
     "true",
   );
+  await user.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
 
 test("a saved native ID that now wins a tier still resolves, without a duplicate menu row", () => {
