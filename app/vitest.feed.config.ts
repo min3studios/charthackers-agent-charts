@@ -1,6 +1,9 @@
 // Purpose: Feed lifecycle tests run independently of the app-wide MSW harness.
 import viteTsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
+import { pinTestLocale } from "./tooling/test-locale";
+
+pinTestLocale();
 export default defineConfig({
   plugins: [viteTsconfigPaths({ projects: ["../tsconfig.json"] })],
   test: {
