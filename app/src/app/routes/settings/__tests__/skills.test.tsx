@@ -10,10 +10,8 @@ import SkillsSettings from "@openchart/app/app/routes/settings/skills";
 
 const agent = vi.hoisted(() => ({
   skills: {
-    data: [] as unknown[],
-    isPending: false,
-    isError: false,
-    refetch: vi.fn(),
+    queryKey: ["skills"],
+    queryFn: vi.fn(async (): Promise<unknown[]> => []),
   },
   installSkill: { mutate: vi.fn(), isPending: false },
   removeSkill: { mutate: vi.fn(), isPending: false, isSuccess: false },
@@ -59,18 +57,22 @@ beforeEach(() => {
         });
       },
     });
-  agent.skills.data = [
+  agent.skills.queryFn.mockReset();
+  agent.skills.queryFn.mockResolvedValue([
     skill("create-skill", true),
     skill("bubble-trades", false),
-  ];
+  ]);
   agent.installSkill.mutate.mockReset();
   agent.removeSkill.mutate.mockReset();
 });
 
 function mount() {
   const openFile = vi.fn();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   const view = render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <WorkspaceFileNavigation.Provider value={openFile}>
         <SkillsSettings />
       </WorkspaceFileNavigation.Provider>
@@ -83,7 +85,7 @@ test("lists skills, opens files, and deletes only user skills after confirmation
   const user = userEvent.setup();
   const { openFile } = mount();
   const rows = within(
-    screen.getByRole("list", { name: "Skills" }),
+    await screen.findByRole("list", { name: "Skills" }),
   ).getAllByRole("listitem");
   expect(rows[0]).toHaveTextContent("/create-skillBuilt-in");
   expect(rows[1]).toHaveTextContent("/bubble-trades <symbol>");
@@ -145,18 +147,16 @@ test("uploads a SKILL.md and offers Replace when the name is taken", async () =>
   expect(await screen.findByText("Updated /demo")).toBeInTheDocument();
 });
 
-test("shows an empty state and a retry for failed reads", async () => {
+test("shows an empty state, and a retry after a failed read", async () => {
   const user = userEvent.setup();
-  agent.skills.data = [];
-  const { view } = mount();
-  expect(screen.getByText("No skills yet.")).toBeInTheDocument();
-  agent.skills.isError = true;
-  view.rerender(
-    <QueryClientProvider client={new QueryClient()}>
-      <SkillsSettings />
-    </QueryClientProvider>,
-  );
-  await user.click(screen.getByRole("button", { name: "Retry" }));
-  expect(agent.skills.refetch).toHaveBeenCalled();
-  agent.skills.isError = false;
+  agent.skills.queryFn.mockResolvedValueOnce([]);
+  const empty = mount();
+  expect(await screen.findByText("No skills yet.")).toBeInTheDocument();
+  empty.view.unmount();
+  agent.skills.queryFn.mockRejectedValueOnce(new Error("offline"));
+  mount();
+  await user.click(await screen.findByRole("button", { name: "Retry" }));
+  expect(
+    await screen.findByRole("list", { name: "Skills" }),
+  ).toBeInTheDocument();
 });

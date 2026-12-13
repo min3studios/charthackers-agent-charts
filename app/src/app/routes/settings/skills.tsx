@@ -41,7 +41,8 @@ export default function SkillsSettings() {
   const openFile = useContext(WorkspaceFileNavigation);
   const workspace = useQuery(defaultWorkspaceQueryOptions(transport));
   const input = useRef<HTMLInputElement>(null);
-  const { skills, installSkill, removeSkill } = agent;
+  const { installSkill, removeSkill } = agent;
+  const skills = useQuery(agent.skills);
 
   const install = (text: string, replace: boolean) =>
     installSkill.mutate(

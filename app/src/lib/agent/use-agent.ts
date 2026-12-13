@@ -104,7 +104,8 @@ export function useAgent({
     ),
   });
   const commands = useQuery(commandsQueryOptions(remote));
-  const skills = useQuery(skillsQueryOptions(remote));
+  // Only Skills management reads the list, so callers run this lazily.
+  const skills = skillsQueryOptions(remote);
   const { install: installSkill, remove: removeSkill } =
     useSkillMutations(remote);
   const config = useQuery(configQueryOptions(transport));
