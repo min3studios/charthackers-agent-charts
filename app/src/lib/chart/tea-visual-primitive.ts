@@ -64,6 +64,67 @@ export function createIndicatorPrimitive({
   background?: string;
 }): Primitive.SeriesPrimitive {
   let painted: Painted[] = [];
+  // Rows, outputs and background are fixed for this primitive, so geometry
+  // dedup and colors are prepared once; bar lookups are rebuilt only when the
+  // chart's bars change, never on each repaint.
+  const uniqueGeometry = new Map<string, IndicatorVisualRow>();
+  for (const row of rows) {
+    const value = row.value;
+    if (value?.kind !== "zone" && value?.kind !== "segment") continue;
+    const key =
+      value.kind === "zone"
+        ? `${value.id}:${value.start_time}`
+        : `${value.id}:${value.start_time}:${value.start_value}:${value.end_time}:${value.end_value}`;
+    const first = uniqueGeometry.get(key);
+    uniqueGeometry.set(key, { time: first?.time ?? row.time, value });
+  }
+  const drawRows =
+    kind === "zone" || kind === "segment" ? [...uniqueGeometry.values()] : rows;
+  const hostColor = background ? Color.contrast(background) : undefined;
+  const zoneColor = hostColor ? Color.withAlpha(hostColor, 0.14) : undefined;
+  const rowColors = drawRows.map(({ value }) => {
+    if (!value) return undefined;
+    const defaultColor =
+      value.kind === "zone"
+        ? zoneColor
+        : value.kind === "shape" ||
+            value.kind === "character" ||
+            value.kind === "segment"
+          ? hostColor
+          : undefined;
+    return visualCssColor(value.color) ?? defaultColor;
+  });
+  const outputOffsets = new Map(
+    Object.entries(outputs).map(([name, values]) => [
+      name,
+      values.find((value) => value.offset !== undefined)?.offset ?? 0,
+    ]),
+  );
+  let lookups:
+    | {
+        bars: readonly unknown[];
+        byTime: Map<number, number>;
+        outputValues: Map<string, Map<number, number | null>>;
+      }
+    | undefined;
+  const lookupsFor = (bars: readonly { time: number }[]) => {
+    if (lookups?.bars === bars) return lookups;
+    const byTime = new Map(bars.map((point, index) => [point.time, index]));
+    const outputValues = new Map(
+      Object.entries(outputs).map(([name, values]) => [
+        name,
+        new Map(
+          values.flatMap((value) => {
+            const index = byTime.get(value.time);
+            return index === undefined
+              ? []
+              : [[index + (value.offset ?? 0), value.value] as const];
+          }),
+        ),
+      ]),
+    );
+    return (lookups = { bars, byTime, outputValues });
+  };
   const zOrder =
     kind === "fill" || kind === "background" || kind === "zone"
       ? "background"
@@ -73,6 +134,7 @@ export function createIndicatorPrimitive({
     zOrder,
     detached() {
       painted = [];
+      lookups = undefined;
     },
     updateAllViews(context, data) {
       painted = [];
@@ -86,7 +148,7 @@ export function createIndicatorPrimitive({
         value?: number;
         open?: number;
       }[];
-      const byTime = new Map(points.map((point, index) => [point.time, index]));
+      const { byTime, outputValues } = lookupsFor(points);
       const bounds = context.coord.bounds;
       const labelPlacements = context.labelPlacements ?? [];
       const y = (value: number) => CoordSys.toPixel(value, scale);
@@ -125,25 +187,6 @@ export function createIndicatorPrimitive({
           ? undefined
           : left + ((right - left) * (time - points[prev]!.time)) / span;
       };
-      const outputValues = new Map(
-        Object.entries(outputs).map(([name, values]) => [
-          name,
-          new Map(
-            values.flatMap((value) => {
-              const index = byTime.get(value.time);
-              return index === undefined
-                ? []
-                : [[index + (value.offset ?? 0), value.value] as const];
-            }),
-          ),
-        ]),
-      );
-      const outputOffsets = new Map(
-        Object.entries(outputs).map(([name, values]) => [
-          name,
-          values.find((value) => value.offset !== undefined)?.offset ?? 0,
-        ]),
-      );
       const textCandidates: {
         point: Point;
         text: string;
@@ -179,21 +222,6 @@ export function createIndicatorPrimitive({
             info?: IndicatorVisualHit;
           }
         | undefined;
-      const uniqueGeometry = new Map<string, IndicatorVisualRow>();
-      for (const row of rows) {
-        const value = row.value;
-        if (value?.kind !== "zone" && value?.kind !== "segment") continue;
-        const key =
-          value.kind === "zone"
-            ? `${value.id}:${value.start_time}`
-            : `${value.id}:${value.start_time}:${value.start_value}:${value.end_time}:${value.end_value}`;
-        const first = uniqueGeometry.get(key);
-        uniqueGeometry.set(key, { time: first?.time ?? row.time, value });
-      }
-      const drawRows =
-        kind === "zone" || kind === "segment"
-          ? [...uniqueGeometry.values()]
-          : rows;
       for (let rowIndex = 0; rowIndex < drawRows.length; rowIndex++) {
         const row = drawRows[rowIndex]!;
         const value = row.value;
@@ -204,16 +232,7 @@ export function createIndicatorPrimitive({
         )
           continue;
         if (value.color?.a === 0) continue;
-        const hostColor = background ? Color.contrast(background) : undefined;
-        const defaultColor =
-          value.kind === "zone" && hostColor
-            ? Color.withAlpha(hostColor, 0.14)
-            : value.kind === "shape" ||
-                value.kind === "character" ||
-                value.kind === "segment"
-              ? hostColor
-              : undefined;
-        const color = visualCssColor(value.color) ?? defaultColor;
+        const color = rowColors[rowIndex];
         // Conditional fill/bgcolor/barcolor na clears that contribution. Markers
         // and geometry may instead use the host's canonical background contrast.
         if (!color) continue;

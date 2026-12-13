@@ -54,8 +54,9 @@ invalid provider flags.
   choosing a sound saves through Config. Notification reads it at each delivery,
   so changes apply without restarting or modifying Alert Rules. OS mute and
   notification permissions remain authoritative.
-- `providers.binance.enabled` and `providers.yfinance.enabled`: default true;
-  public sources require no credentials. Users can disable them in Settings;
+- `providers.ccxt.enabled`: default true. CCXT is the only registered
+  market-data provider; Binance, Yahoo Finance and TradingView are retired;
+  it requires no credentials. Users can disable it in Settings;
   saved choices take precedence over defaults on subsequent launches.
 - `models.providers`: Codex and Claude Code default enabled. Settings inspects
   native readiness independently of enablement; native CLIs own their credentials.
@@ -76,8 +77,8 @@ does not materialize defaults or apply checks needing complete objects; the
 merged domain is checked before any file write. Public errors never expose
 raw configuration or parser inputs.
 
-New Dashboard uses `resources.macro.createDashboardWithChart` and starts with a Binance
-BTCUSDT daily Chart, without Feed access during creation. The Widgets dropdown
+New Dashboard uses `resources.macro.createDashboardWithChart` and starts with a CCXT Binance
+BTC/USDT daily Chart, without Feed access during creation. The Widgets dropdown
 adds one placement per kind through Dashboard patch. Chart resolves its saved
 configuration by dashboardId, offering symbol selection when absent. Workspace widgets show all registered folders
 without a directory reference. Widget creation has no Config setting.

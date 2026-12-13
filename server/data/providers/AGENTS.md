@@ -21,7 +21,7 @@ owns routing, search policy, and history-window/countBack composition.
 
 <!-- HUMAN-ANNOTATION:END -->
 
-- `tradingview/` follows the same layout.
+- `tradingview/` and `ccxt/` follow the same layout.
 - `configured.ts` owns activation: retire admission before replacement, drain
   accepted work, cancel stale acquisition, retry failures (never defects).
   Watchers stay active; retirement never reaches Catalog/Feed.
@@ -34,5 +34,6 @@ owns routing, search policy, and history-window/countBack composition.
   reactivation. Parse responses once; paginate to exhaustion.
 - Never fabricate OHLCV; omit empty slots, reject partial bars.
 
-- OpenChart source is retained but excluded from production registration.
+- Only `ccxt/` is registered. OpenChart, Binance, Yahoo and TradingView
+  sources are retained but excluded from registration.
   `retired.ts` owns permanent retirement; saved identities are never remapped.

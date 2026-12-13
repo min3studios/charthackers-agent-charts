@@ -25,6 +25,7 @@ import { dashboardQueryOptions } from "@openchart/app/lib/resource/dashboard";
 import type { AppTransport } from "@openchart/app/lib/transport/transport";
 
 import { ResourceNotice } from "./resource-notice";
+import { MarketTypeBadge } from "./market-type-badge";
 import { SymbolPicker } from "./symbol-picker";
 
 /** The page header's one symbol entry, shared by charts and custom widgets so every target looks the same. `label` names the action when no listing is chosen. @example <SymbolButton listing={source} label="Choose a chart symbol" onClick={open} /> */
@@ -54,6 +55,7 @@ export function SymbolButton({
       <span className="truncate font-semibold">
         {listing?.listing.symbol ?? "Symbol"}
       </span>
+      {listing ? <MarketTypeBadge listing={listing.listing} /> : null}
       {listing?.listing.name ? (
         <span className="hidden truncate font-normal text-muted-foreground md:inline">
           {listing.listing.name}

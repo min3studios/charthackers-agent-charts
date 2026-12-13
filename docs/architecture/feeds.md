@@ -271,6 +271,24 @@ streams. It requires no API key and currently supports raw 24h crypto bars.
 The adapter compares trade counts and observation metadata when joining buffered
 WebSocket bars to REST history. [Binance public endpoints](https://developers.binance.com/en/docs/products/spot/faqs/market_data_only).
 
+The `ccxt` Provider serves public market data from many crypto exchanges
+through [CCXT](https://github.com/ccxt/ccxt), with no API key. A listing's
+`venue` is the CCXT exchange id and its `symbol` the unified symbol
+(`BTC/USDT`, `BTC/USDT:USDT`), so one pair on several exchanges stays several
+listings; ticker ids read `ccxt:<exchange>:<symbol>`. Search covers every
+configured exchange (or one, as `kraken:BTC/USD`) from market catalogs saved
+under the profile's `cache/ccxt/`, refreshed in the background after 6 hours.
+Only an exchange never listed before is loaded during a search, which waits
+at most 5 seconds for it; the load continues and later searches include it.
+History pages through `fetchOHLCV`, asking for no more buckets than a span
+holds, up to each exchange's documented page size. Live bars use CCXT Pro
+`watchOHLCV`, joined before the snapshot is read, or poll exchanges without it.
+CCXT keeps one subscription per pair, so every chart and indicator on a pair
+shares one watch; it reconnects dropped connections with backoff, backfills
+missed candles by REST, and unsubscribes 30 seconds after its last reader.
+Updates never revise an earlier or closed bar, which Tea would reject.
+Capabilities come from each exchange's CCXT timeframes.
+
 The `yfinance` Provider uses TypeScript fetch against Yahoo chart/search. It
 polls complete OHLCV bars every 15 seconds and supplies delayed continuous delivery.
 It filters off-grid tail quotes and associates source period updates correctly;

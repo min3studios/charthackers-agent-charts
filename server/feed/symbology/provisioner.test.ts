@@ -1,5 +1,5 @@
 // Purpose: Verify merged search identities, global limits and source failures.
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { Effect, Exit, Layer } from "effect";
 import { DatasetFailure, DatasetReasons } from "@openchart/server/data/dataset";
 import { binanceSymbology } from "@openchart/server/data/providers/binance/datasets/definitions";
@@ -9,6 +9,15 @@ import { Database } from "@openchart/server/db";
 import { SymbologyIndex } from "./symbology";
 import { provisionSymbology } from "./provisioner";
 import { searchSymbols } from "@openchart/server/data/providers/binance/datasets/symbology";
+
+// Generic Feed machinery is exercised with the retained, unregistered adapters.
+vi.mock("@openchart/server/data/providers", async (importOriginal) =>
+  (
+    await import("@openchart/server/data/providers/retained.test-utils")
+  ).withRetainedProviders(
+    await importOriginal<typeof import("@openchart/server/data/providers")>(),
+  ),
+);
 
 it("keeps real provider candidates until the global sort and limit", async () => {
   const queries: unknown[] = [];

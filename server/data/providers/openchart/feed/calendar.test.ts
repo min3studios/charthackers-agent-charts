@@ -94,11 +94,14 @@ test("rejects requests it cannot resolve and never routes to another provider", 
     (
       await Effect.runPromise(
         calendarFeed()
-          .getCalendar({ ...request, provider: ProviderId.make("yfinance") })
+          .getCalendar({
+            ...request,
+            provider: ProviderId.make("unregistered"),
+          })
           .pipe(Effect.flip),
       )
     ).reason,
-  ).toMatchObject({ _tag: "Feed.SourceUnavailable", provider: "yfinance" });
+  ).toMatchObject({ _tag: "Feed.SourceUnavailable", provider: "unregistered" });
 });
 
 test("Cloud failures stay provider failures and are retried on the next read", async () => {

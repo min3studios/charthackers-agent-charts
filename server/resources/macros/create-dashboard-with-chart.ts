@@ -1,4 +1,4 @@
-// Purpose: Create a Dashboard with its initial Binance BTCUSDT Chart atomically.
+// Purpose: Create a Dashboard with its initial CCXT Binance BTC/USDT Chart atomically.
 
 import { Transition } from "@openchart/server/lib/resource";
 import {
@@ -17,7 +17,7 @@ import {
 } from "@openchart/server/resources/chart";
 
 /**
- * Creates "New dashboard" with one Binance BTCUSDT daily Chart filling the desktop viewport,
+ * Creates "New dashboard" with one CCXT Binance BTC/USDT daily Chart filling the desktop viewport,
  * including price and volume. The fixed preset needs no Feed access; market
  * data is loaded when the Chart is observed. Ordinary Dashboard create stays empty.
  * All identities are allocated during apply, and all writes share the caller's
@@ -69,12 +69,13 @@ function createDefaultChart(): Pick<
         marketSources: [
           {
             id: sourceId,
-            provider: ProviderId.make("binance"),
+            provider: ProviderId.make("ccxt"),
             listing: {
-              symbol: "BTCUSDT",
+              symbol: "BTC/USDT",
               name: "BTC / USDT",
               class: "crypto",
-              venue: "Binance",
+              marketType: "spot",
+              venue: "binance",
               currency: "USDT",
             },
           },

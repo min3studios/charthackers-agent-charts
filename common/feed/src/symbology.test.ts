@@ -113,3 +113,29 @@ test("spaces around a venue separator still rank that venue's symbol first", () 
     hits.sort(compareSymbolListings("NASDAQ : AAPL"))[0]?.listing.symbol,
   ).toBe("AAPL");
 });
+
+test("pair separators never hide an exact symbol: SOLUSDT finds SOL/USDT first", () => {
+  const ccxt = ProviderId.make("ccxt");
+  const pair = (symbol: string, venue: string): ProviderListing => ({
+    provider: ccxt,
+    listing: { symbol, venue, currency: "USDT" },
+  });
+  const hits = [
+    pair("OKSOL/USDT", "okx"),
+    pair("SOL/USDT:USDT", "bybit"),
+    pair("BNSOL/USDT", "binance"),
+    pair("SOL/USDT", "kraken"),
+    pair("SOL/USDT", "binance"),
+  ];
+  expect(
+    hits
+      .sort(compareSymbolListings("SOLUSDT"))
+      .map(({ listing }) => `${listing.venue}:${listing.symbol}`),
+  ).toEqual([
+    "binance:SOL/USDT",
+    "kraken:SOL/USDT",
+    "bybit:SOL/USDT:USDT",
+    "binance:BNSOL/USDT",
+    "okx:OKSOL/USDT",
+  ]);
+});

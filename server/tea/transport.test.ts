@@ -22,6 +22,20 @@ import {
 } from "../../app/src/lib/tea/group";
 import { createTransport } from "@openchart/app/lib/transport/transport";
 
+// Generic Feed machinery is exercised with the retained, unregistered adapters.
+vi.mock("@openchart/server/data/providers", async (importOriginal) =>
+  (
+    await import("@openchart/server/data/providers/retained.test-utils")
+  ).withRetainedProviders(
+    await importOriginal<typeof import("@openchart/server/data/providers")>(),
+  ),
+);
+vi.mock("@openchart/server/data/providers/retired", async () =>
+  (
+    await import("@openchart/server/data/providers/retired.test-utils")
+  ).retainedRetirement(),
+);
+
 it("compiles once, streams attempts, evaluates another window and disposes explicitly and on client shutdown", async () => {
   vi.stubGlobal("WebSocket", WebSocket);
   const history = new Map([

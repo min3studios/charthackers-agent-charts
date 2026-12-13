@@ -29,6 +29,20 @@ import { feedLayer } from "./layer";
 import { Feed } from "./service";
 import { Database } from "@openchart/server/db";
 
+// Generic Feed machinery is exercised with the retained, unregistered adapters.
+vi.mock("@openchart/server/data/providers", async (importOriginal) =>
+  (
+    await import("@openchart/server/data/providers/retained.test-utils")
+  ).withRetainedProviders(
+    await importOriginal<typeof import("@openchart/server/data/providers")>(),
+  ),
+);
+vi.mock("@openchart/server/data/providers/retired", async () =>
+  (
+    await import("@openchart/server/data/providers/retired.test-utils")
+  ).retainedRetirement(),
+);
+
 const request = Schema.decodeUnknownSync(BarsRequest)({
   provider: "binance",
   listing: {

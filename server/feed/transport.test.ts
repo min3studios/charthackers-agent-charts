@@ -35,6 +35,20 @@ import { HoseRouter } from "@openchart/hose";
 import { catalogLayer } from "@openchart/server/data";
 import { FeedVersionChanged } from "./events";
 
+// Generic Feed machinery is exercised with the retained, unregistered adapters.
+vi.mock("@openchart/server/data/providers", async (importOriginal) =>
+  (
+    await import("@openchart/server/data/providers/retained.test-utils")
+  ).withRetainedProviders(
+    await importOriginal<typeof import("@openchart/server/data/providers")>(),
+  ),
+);
+vi.mock("@openchart/server/data/providers/retired", async () =>
+  (
+    await import("@openchart/server/data/providers/retired.test-utils")
+  ).retainedRetirement(),
+);
+
 const Message = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("data"),
