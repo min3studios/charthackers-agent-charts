@@ -264,7 +264,8 @@ export function ModelPicker({
             ) : null}
           </ModelSelectorList>
         </div>
-        <ModelSelectorEffort />
+        {/* Efforts belong to the selected model; hide them while browsing another provider. */}
+        {model?.providerID === activeID ? <ModelSelectorEffort /> : null}
       </ModelSelectorContent>
     </ModelSelectorRoot>
   );

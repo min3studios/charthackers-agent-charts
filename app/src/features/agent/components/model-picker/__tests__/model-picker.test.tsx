@@ -106,9 +106,11 @@ test("menus offer only present tiers with native names, efforts, and saved tier 
   expect(more).toHaveAttribute("aria-expanded", "false");
   await user.click(more);
   expect(options().at(-1)).toBe("future-model");
-  // Switching providers collapses it again.
+  // Switching providers collapses it again, and hides the selected Codex
+  // model's efforts so they never read as Claude's.
   await user.click(screen.getByRole("button", { name: "Claude Code" }));
   expect(options()).toEqual(["fable[1m]"]);
+  expect(screen.queryByRole("radio", { name: "high" })).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "More models (3)" }));
   expect(options()).toEqual([
     "fable[1m]",
@@ -119,6 +121,8 @@ test("menus offer only present tiers with native names, efforts, and saved tier 
   ]);
   expect(select).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Codex" }));
+  // Back on the selected model's provider, its efforts return.
+  expect(screen.getByRole("radio", { name: "high" })).toBeChecked();
   await user.click(screen.getByRole("option", { name: "gpt-5.6-sol" }));
   expect(select).toHaveBeenLastCalledWith({
     providerID: CODEX,
