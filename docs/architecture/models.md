@@ -253,9 +253,10 @@ provider list by default.
 
 The `models.list` endpoint exposes supported providers only. Each provider lists
 its tier choices first, retaining the resolved model's native name and metadata
-with the logical tier as the selection ID. Every other discovered model follows
-under its exact native ID, except a tier's own winner, which the tier choice
-already represents. Frontend menus show tiers actually present in discovery;
+with the logical tier as the selection ID. Every discovered model follows
+under its exact native ID, so a saved native selection keeps resolving even
+when that model starts winning a tier. Current winners carry `tierWinner` and
+are left out of menus, since the tier choice already represents them. Frontend menus show tiers actually present in discovery;
 saved higher-tier selections may display a provider-local downward fallback.
 The remaining native models appear in a collapsed "More models" section, which
 leaves out models the native CLI marks `hidden` (Codex `model/list`). The section

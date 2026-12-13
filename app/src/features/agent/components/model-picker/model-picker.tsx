@@ -97,7 +97,11 @@ export function ModelPicker({
       // Model IDs are unique within a provider, not across the whole catalog.
       id: JSON.stringify([provider.id, entry.id]),
       name: entry.name || entry.id,
-      description: provider.name,
+      // Native names can repeat (e.g. a 1M-context variant), so extra models show their ID.
+      description:
+        isMoreModelOption(entry) && entry.name && entry.name !== entry.id
+          ? `${provider.name} · ${entry.id}`
+          : provider.name,
       icon: Logo ? <Logo /> : undefined,
       visible: isModelMenuOption(entry),
       more: isMoreModelOption(entry),
@@ -118,9 +122,9 @@ export function ModelPicker({
     (entry) =>
       model && entry.id === JSON.stringify([model.providerID, model.modelID]),
   );
-  // Keep the section open when the current choice lives in it.
-  const [showMore, setShowMore] = useState(false);
-  const moreOpen = showMore || selectedIsMore;
+  // Opens by default when the current choice lives in it; the toggle always wins.
+  const [showMore, setShowMore] = useState<boolean>();
+  const moreOpen = showMore ?? selectedIsMore;
   return (
     <ModelSelectorRoot
       models={models}

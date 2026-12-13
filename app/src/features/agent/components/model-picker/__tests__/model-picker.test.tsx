@@ -15,7 +15,10 @@ import type { AvailableModel } from "@openchart/models/model-provider";
 import { claudeCodeTiers } from "@openchart/models/providers/claude-code/tiers";
 import { codexTiers } from "@openchart/models/providers/codex/tiers";
 import { ModelPicker } from "@openchart/app/features/agent/components/model-picker/model-picker";
-import { resolveModel } from "@openchart/app/lib/agent/model-selection";
+import {
+  isMoreModelOption,
+  resolveModel,
+} from "@openchart/app/lib/agent/model-selection";
 
 beforeEach(() => {
   // cmdk scrolls the selected row into view; jsdom has no layout.
@@ -166,7 +169,30 @@ test("more models offers non-tier natives by exact ID, hides CLI-hidden models, 
     />,
   );
   await user.click(screen.getByRole("combobox", { name: "future-model" }));
-  expect(
-    screen.getByRole("button", { name: "More models (1)" }),
-  ).toHaveAttribute("aria-expanded", "true");
+  const selectedToggle = screen.getByRole("button", {
+    name: "More models (1)",
+  });
+  expect(selectedToggle).toHaveAttribute("aria-expanded", "true");
+  // The toggle still collapses the section while the selection lives in it.
+  await user.click(selectedToggle);
+  expect(selectedToggle).toHaveAttribute("aria-expanded", "false");
+});
+
+test("a saved native ID that now wins a tier still resolves, without a duplicate menu row", () => {
+  const providers = modelChoices({
+    id: CODEX,
+    name: "Codex",
+    models: classifyModels(codexTiers, [
+      {
+        kind: "language",
+        id: "gpt-6-astra",
+        name: "gpt-6-astra",
+        providerID: CODEX,
+        capabilities: { input: {}, output: {} },
+      },
+    ]),
+  });
+  const saved = { providerID: CODEX, modelID: "gpt-6-astra" };
+  expect(resolveModel(providers, saved)).toEqual(saved);
+  expect(providers[0]!.models.filter(isMoreModelOption)).toEqual([]);
 });
