@@ -31,7 +31,7 @@ alert, and explain the move.
   indicators, drawing alerts, agent-powered "explain this move", and
   TradingView / Yahoo Finance / Binance / local data sources.
 
-## Roadmap
+## Coming next
 
 - ChartHackers agent skills (setups, playbooks, journaling)
 - ChartHackers indicators shipped as built-in Tea studies
@@ -49,6 +49,12 @@ just desktop
 
 See the [development guide](docs/development.md) for builds and packaging, and
 [app/DESIGN.md](app/DESIGN.md) for the ChartHackers design rules.
+
+## Contributing
+
+Branches, commit messages, pull requests and merging follow
+[CONTRIBUTING.md](CONTRIBUTING.md). `main` is protected and every change lands
+through a reviewed pull request with passing CI.
 
 ## Tracking upstream
 
