@@ -1,0 +1,52 @@
+# Tags and publishes a GitHub Release when a merged change raises the desktop version.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [platform/desktop/package.json]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Tag and release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Read version
+        id: version
+        run: |
+          version=$(jq -r .version platform/desktop/package.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not SemVer: $version" >&2; exit 1; }
+          newest=$(jq -r '.[0].version' platform/desktop/src/changelog/changelog.json)
+          [ "$newest" = "$version" ] || { echo "changelog.json starts at $newest, expected $version" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already released."
+            exit 0
+          fi
+          {
+            echo "## What's new"
+            echo
+            jq -r '.[0].items[] | "- " + .' platform/desktop/src/changelog/changelog.json
+            echo
+          } > notes.md
+          previous=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // empty')
+          args=(--title "$tag" --target "$GITHUB_SHA" --notes-file notes.md --generate-notes --latest)
+          [ -n "$previous" ] && args+=(--notes-start-tag "$previous")
+          gh release create "$tag" "${args[@]}"

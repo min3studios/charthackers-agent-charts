@@ -1,5 +1,11 @@
 # macOS desktop release runbook
 
+> **ChartHackers fork:** this is OpenChart's signed release process, kept for
+> reference. It needs Longsurf's signing identity and download host. Versioning
+> and GitHub Releases for this repository are described in
+> [CONTRIBUTING.md](../../CONTRIBUTING.md#versioning-and-releases). Builds made
+> without `OPENCHART_UPDATE_URL` never check for updates.
+
 Release OpenChart for Apple Silicon from a signing Mac. Run commands from the repository root
 unless another repository is named. Packaging and publishing are separate,
 operator-run steps; merging a PR does not publish an update.

@@ -1,0 +1,17 @@
+# Groups GitHub's generated release notes by PR label. See CONTRIBUTING.md.
+changelog:
+  exclude:
+    labels: [ignore-for-release]
+  categories:
+    - title: Breaking changes
+      labels: [breaking]
+    - title: Features
+      labels: ["type: feature"]
+    - title: Fixes
+      labels: ["type: bug"]
+    - title: Documentation
+      labels: ["type: docs"]
+    - title: Maintenance
+      labels: ["type: chore", upstream]
+    - title: Other changes
+      labels: ["*"]
