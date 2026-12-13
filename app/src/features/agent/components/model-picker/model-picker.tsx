@@ -1,5 +1,5 @@
 // Purpose: Supply OpenChart model choices to the assistant-ui model selector.
-import { Loader2Icon } from "lucide-react";
+import { ChevronRightIcon, Loader2Icon } from "lucide-react";
 import { useState, type ComponentProps } from "react";
 import { Button } from "@openchart/app/components/ui/button";
 import { useAgentContext } from "@openchart/app/lib/agent/provider";
@@ -75,7 +75,7 @@ export function AgentModelPicker({
   );
 }
 
-/** Chooses the current conversation's next prompt model; accepted prompts stay unchanged. A logo rail switches between providers, so the list shows one provider's tier picks and "More models" at a time. @example <ModelPicker providers={providers} model={model} onChange={select} /> */
+/** Chooses the current conversation's next prompt model; accepted prompts stay unchanged. A logo rail switches between providers, so the list shows one provider's tier picks plus a collapsed "More models" section. @example <ModelPicker providers={providers} model={model} onChange={select} /> */
 export function ModelPicker({
   providers,
   model,
@@ -135,6 +135,14 @@ export function ModelPicker({
   const shown = models.filter((entry) => entry.providerID === activeID);
   const tiers = shown.filter((entry) => entry.visible);
   const more = shown.filter((entry) => entry.more);
+  // More models starts collapsed so each provider stays short. It opens by
+  // itself only when the current model lives there; the toggle always wins.
+  const [moreToggled, setMoreToggled] = useState<boolean>();
+  const selectedIsMore = more.some(
+    (entry) =>
+      model && entry.id === JSON.stringify([model.providerID, model.modelID]),
+  );
+  const moreOpen = moreToggled ?? selectedIsMore;
   return (
     <ModelSelectorRoot
       models={models}
@@ -144,6 +152,7 @@ export function ModelPicker({
         const selected = models.find((entry) => entry.id === id);
         if (!selected) return;
         setBrowsing(undefined);
+        setMoreToggled(undefined);
         onChange(selected.selection);
       }}
       effort={model?.selectedVariant ?? ""}
@@ -191,7 +200,10 @@ export function ModelPicker({
                     aria-label={provider.name}
                     aria-pressed={current}
                     title={provider.name}
-                    onClick={() => setBrowsing(provider.id)}
+                    onClick={() => {
+                      setBrowsing(provider.id);
+                      setMoreToggled(undefined);
+                    }}
                     className={cn(
                       "relative flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [&_svg]:size-4",
                       current && "bg-accent text-accent-foreground",
@@ -225,11 +237,30 @@ export function ModelPicker({
               </ModelSelectorGroup>
             ) : null}
             {more.length > 0 ? (
-              <ModelSelectorGroup heading="More models">
-                {more.map((entry) => (
-                  <ModelSelectorItem key={entry.id} model={entry} />
-                ))}
-              </ModelSelectorGroup>
+              <>
+                <button
+                  type="button"
+                  aria-expanded={moreOpen}
+                  onClick={() => setMoreToggled(!moreOpen)}
+                  className="mx-1 mb-1 flex w-[calc(100%-0.5rem)] items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <ChevronRightIcon
+                    aria-hidden
+                    className={cn(
+                      "size-3.5 transition-transform motion-reduce:transition-none",
+                      moreOpen && "rotate-90",
+                    )}
+                  />
+                  More models ({more.length})
+                </button>
+                {moreOpen ? (
+                  <ModelSelectorGroup>
+                    {more.map((entry) => (
+                      <ModelSelectorItem key={entry.id} model={entry} />
+                    ))}
+                  </ModelSelectorGroup>
+                ) : null}
+              </>
             ) : null}
           </ModelSelectorList>
         </div>
