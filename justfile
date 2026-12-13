@@ -78,6 +78,35 @@ indicator-examples *flags:
 indicator-study-windows *flags:
     app/node_modules/.bin/tsx server/indicators/select-study-windows.ts {{flags}}
 
+# Bump the SemVer version (desktop package and bun.lock) and draft its changelog entry.
+[arg('version', pattern='[0-9]+\.[0-9]+\.[0-9]+')]
+release-prepare version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    current=$(jq -r .version platform/desktop/package.json)
+    newest=$(printf '%s\n%s\n' "$current" '{{version}}' | sort -V | tail -1)
+    if [ '{{version}}' = "$current" ] || [ "$newest" != '{{version}}' ]; then
+      echo "{{version}} must be greater than the current $current." >&2
+      exit 1
+    fi
+    base=$(git log -1 --format=%H -G'"version"' -- platform/desktop/package.json)
+    jq --arg v '{{version}}' '.version = $v' platform/desktop/package.json > package.tmp
+    mv package.tmp platform/desktop/package.json
+    awk -v old="$current" -v new='{{version}}' '
+      /^    "platform\/desktop": \{/ { desktop = 1 }
+      desktop && $0 ~ "\"version\": \"" old "\"" { sub(old, new); desktop = 0 }
+      { print }' bun.lock > bun.tmp
+    mv bun.tmp bun.lock
+    changelog=platform/desktop/src/changelog/changelog.json
+    jq --arg v '{{version}}' --arg d "$(date -u +%F)" \
+      '[{version: $v, date: $d, items: ["Describe what users will notice."]}] + .' \
+      "$changelog" > changelog.tmp
+    mv changelog.tmp "$changelog"
+    npx prettier --write "$changelog" > /dev/null
+    echo "Bumped $current -> {{version}}. Changes since the last bump:"
+    git log --first-parent --format='  %s' "$base"..HEAD
+    echo "Edit $changelog (see its AGENTS.md), then open 'chore(release): v{{version}}'."
+
 # Package the complete app; use development for test credentials without HMR.
 desktop-package environment="production":
     npm --prefix platform/desktop run package -- '{{environment}}'

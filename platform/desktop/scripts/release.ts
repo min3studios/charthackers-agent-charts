@@ -15,8 +15,14 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 
-export const releaseBaseUrl =
-  "https://downloads.longsurf.ai/openchart/darwin/arm64";
+/**
+ * Update feed base URL compiled into production builds, read from
+ * `OPENCHART_UPDATE_URL` at build time. Empty by default: this fork has no
+ * feed of its own, and pointing at OpenChart's would replace a ChartHackers
+ * install with stock OpenChart. Builds without it never check for updates.
+ * @example OPENCHART_UPDATE_URL=https://downloads.example.com/darwin/arm64 just desktop-release
+ */
+export const releaseBaseUrl = process.env.OPENCHART_UPDATE_URL ?? "";
 export const signingIdentity = "Developer ID Application: Longsurf, Inc.";
 const run = promisify(execFile);
 
@@ -36,6 +42,10 @@ export async function createRelease(
   z.string()
     .regex(/^\d+\.\d+\.\d+$/)
     .parse(version);
+  if (!releaseBaseUrl)
+    throw new Error(
+      "Set OPENCHART_UPDATE_URL to this release's own update feed before releasing.",
+    );
   const { stdout: appVersion } = await run("/usr/libexec/PlistBuddy", [
     "-c",
     "Print :CFBundleShortVersionString",

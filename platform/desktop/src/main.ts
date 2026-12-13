@@ -455,6 +455,8 @@ function start(): void {
         if (billingReturnPending) await returnFromBilling();
         if (
           !developmentBuild &&
+          // Empty unless the build named its own feed; see scripts/release.ts.
+          process.env.OPENCHART_UPDATE_URL &&
           process.platform === "darwin" &&
           process.arch === "arm64" &&
           !quitting
@@ -462,7 +464,7 @@ function start(): void {
           updates = updateElectronApp({
             updateSource: {
               type: UpdateSourceType.StaticStorage,
-              baseUrl: process.env.OPENCHART_UPDATE_URL!,
+              baseUrl: process.env.OPENCHART_UPDATE_URL,
             },
             updateInterval: "10 minutes",
             // The sidebar offers the restart instead of an interrupting dialog.
