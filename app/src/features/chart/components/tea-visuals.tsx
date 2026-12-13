@@ -20,7 +20,8 @@ import {
 } from "@openchart/app/lib/chart/tea-visual-value";
 import type { Primitive } from "@openchart/chart-core/primitive";
 import * as Tea from "@openchart/tea";
-import { joinByTime, type DataFrame } from "@openchart/timeseries";
+import { DataType } from "apache-arrow";
+import type { DataFrame } from "@openchart/timeseries";
 import { useChart } from "@openchart/app/hooks/use-chart";
 import { useErrorToast } from "@openchart/app/hooks/use-error-toast";
 import { mainTimeline } from "@openchart/app/lib/chart/data";
@@ -58,6 +59,52 @@ type Profiles = {
   binding: TeaVisualBinding;
   profiles: ReturnType<typeof indicatorProfiles>;
 };
+
+type AlignedRow = { time: number; [output: string]: unknown };
+/** Columns read once per immutable frame, so a timeline change reuses them. */
+const frameColumns = new WeakMap<DataFrame, Map<string, readonly unknown[]>>();
+function frameColumn(frame: DataFrame, name: string): readonly unknown[] {
+  let columns = frameColumns.get(frame);
+  if (!columns) frameColumns.set(frame, (columns = new Map()));
+  let column = columns.get(name);
+  if (!column) columns.set(name, (column = frame.column(name)));
+  return column;
+}
+
+/**
+ * Align the named outputs to chart bar times with `joinByTime`'s `"last"` rule:
+ * each bar shows the last row opened inside it; bars without one get NaN for
+ * float outputs and null otherwise. Reads only these columns, never whole rows.
+ */
+function alignOutputs(
+  timeline: readonly number[],
+  frame: DataFrame,
+  names: readonly string[],
+): AlignedRow[] {
+  const times = frameColumn(frame, "time") as readonly number[];
+  const columns = names.map((name) => {
+    const field = frame.schema.fields.find((field) => field.name === name);
+    if (!field) throw new Error(`DataFrame has no column "${name}"`);
+    return {
+      name,
+      values: frameColumn(frame, name),
+      gap: DataType.isFloat(field.type) ? NaN : null,
+    };
+  });
+  const row = (time: number, index: number) => {
+    const aligned: AlignedRow = { time };
+    for (const column of columns)
+      aligned[column.name] = index < 0 ? column.gap : column.values[index];
+    return aligned;
+  };
+  if (!timeline.length) return times.map((time, index) => row(time, index));
+  let cursor = -1;
+  return timeline.map((time, index) => {
+    const end = timeline[index + 1] ?? Infinity;
+    while (cursor + 1 < times.length && times[cursor + 1]! < end) cursor++;
+    return row(time, cursor >= 0 && times[cursor]! >= time ? cursor : -1);
+  });
+}
 
 /** Project one immutable observation, replacing only this attachment's contributions.
  * Rendering and preferences never restart Tea. Invalid output clears the projection.
@@ -99,11 +146,14 @@ export const TeaVisuals = memo(function TeaVisuals({
     chart.store,
     (state) => v2.ChartStateModel.mainSeries(state)?.id,
   );
-  const mainData = useStore(chart.store, (state) => {
+  // Price ticks inside the current bar keep this key, so only new bars and
+  // window changes re-project the indicator onto the chart timeline.
+  const timelineKey = useStore(chart.store, (state) => {
     const main = v2.ChartStateModel.mainSeries(state);
-    return main && !bindings.some((binding) => binding.id === main.id)
-      ? main.data
-      : undefined;
+    if (!main || bindings.some((binding) => binding.id === main.id))
+      return undefined;
+    const data = main.data as readonly { time: number }[];
+    return `${data.length}:${data[0]?.time}:${data.at(-1)?.time}`;
   });
   // Profiles carry their own time boxes, so they depend on the frame alone:
   // new chart bars and style changes never decode them again.
@@ -179,17 +229,18 @@ export const TeaVisuals = memo(function TeaVisuals({
       // bars (`timeframe = "auto"`) at one point per bar. Reading a row
       // copies every output in it, so rows are read only when something
       // here needs them.
-      const timeline = mainData ? mainTimeline(chart.store.getState()) : [];
+      const timeline =
+        timelineKey !== undefined ? mainTimeline(chart.store.getState()) : [];
+      const drawnOutputs = [
+        ...new Set(
+          bindings
+            .filter((binding) => outputOf(binding).kind !== "vertical-profile")
+            .map((binding) => binding.output),
+        ),
+      ];
       const rows =
-        frame &&
-        bindings.some(
-          (binding) => outputOf(binding).kind !== "vertical-profile",
-        )
-          ? [
-              ...(timeline.length
-                ? joinByTime(timeline, frame, { fill: "last" })
-                : frame),
-            ]
+        frame && drawnOutputs.length
+          ? alignOutputs(timeline, frame, drawnOutputs)
           : [];
       for (const [index, binding] of bindings.entries()) {
         const output = outputOf(binding);
@@ -337,7 +388,7 @@ export const TeaVisuals = memo(function TeaVisuals({
     compiled,
     frame,
     bindings,
-    mainData,
+    timelineKey,
     chart,
     prefs,
     sourceId,
