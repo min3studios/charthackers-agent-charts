@@ -844,6 +844,96 @@ describe("Claude adapter", () => {
     ).rejects.toThrow("process exited");
   });
 
+  it("retracts streamed text and tool calls from a response the CLI superseded", async () => {
+    const { model } = setup();
+    const dropped = assistant([{ type: "text", text: "Draft" }]);
+    const call = toolUse("t1", "Read", { file_path: "/a" });
+    const output = toolResult("t1", "old");
+    script.scenarios.push(async function* () {
+      yield init();
+      yield event({
+        type: "content_block_start",
+        index: 0,
+        content_block: { type: "text", text: "" },
+      });
+      yield event({
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "text_delta", text: "Draft" },
+      });
+      yield dropped;
+      yield event({ type: "content_block_stop", index: 0 });
+      yield call;
+      yield output;
+      // The replacement names the dropped text, tool call and tool result.
+      yield {
+        ...assistant([{ type: "text", text: "Final" }]),
+        supersedes: [dropped.uuid, call.uuid, output.uuid, "unknown"],
+      };
+      yield* streamed(1, "text", "Final");
+      yield result();
+    });
+    const events = await collect(
+      conformProviderStream(
+        run(model, [{ role: "user", content: "hi" }]).fullStream,
+      ),
+    );
+    const draft = events.find(
+      (part) => part.type === "text-delta" && part.text === "Draft",
+    ) as { id: string };
+    const retractions = events.filter(
+      (part) => part.type === "custom" && part.kind === "openchart.retract",
+    );
+    expect(retractions).toHaveLength(1);
+    expect(retractions[0]!.providerMetadata?.openchart).toEqual({
+      retract: { streamIds: [draft.id], toolCallIds: ["t1"] },
+    });
+    // The replacement itself still streams normally.
+    expect(compact(events)).toContain("text-delta:root:Final");
+  });
+
+  it("retracts what a refusal fallback names, once", async () => {
+    const { model } = setup();
+    const refused = assistant([{ type: "text", text: "Refused" }]);
+    script.scenarios.push(async function* () {
+      yield init();
+      yield event({
+        type: "content_block_start",
+        index: 0,
+        content_block: { type: "text", text: "" },
+      });
+      yield refused;
+      yield event({ type: "content_block_stop", index: 0 });
+      const notice = {
+        type: "system",
+        subtype: "model_refusal_fallback",
+        trigger: "refusal",
+        direction: "retry",
+        original_model: "a",
+        fallback_model: "b",
+        request_id: null,
+        retracted_message_uuids: [refused.uuid],
+        content: "",
+        uuid: uuid(),
+        session_id: "session-1",
+      };
+      yield notice;
+      // Repeating the eviction is a no-op.
+      yield notice;
+      yield result();
+    });
+    const events = await collect(
+      conformProviderStream(
+        run(model, [{ role: "user", content: "hi" }]).fullStream,
+      ),
+    );
+    expect(
+      events.filter(
+        (part) => part.type === "custom" && part.kind === "openchart.retract",
+      ),
+    ).toHaveLength(1);
+  });
+
   it("emits only the structured output in JSON mode and hides the internal tool", async () => {
     const { model } = setup();
     script.scenarios.push(async function* () {

@@ -181,3 +181,24 @@ ToolPart; no separate screenshot event or frame store is added.
 Implementation: [host tool contract](provider-tools.ts),
 [protocol schemas and types](provider-protocol.ts),
 [processor projection](../../../server/agent/processor/tool-result.ts).
+
+## Retraction
+
+A provider can discard content it already streamed. Claude Code, for example,
+drops a response whose tool call could not be parsed, or one refused before a
+fallback model retried it. A later message then names the discarded ones
+(`supersedes`, or `retracted_message_uuids` on the refusal-fallback notice).
+The adapter emits one `custom` marker for it:
+
+```text
+custom openchart.retract
+  { retract: { streamIds: [text/reasoning stream IDs], toolCallIds: [...] } }
+```
+
+The adapter maps native message UUIDs to the stream and tool call IDs it
+emitted, so the marker names only IDs from this request; unknown IDs are no-ops.
+The conformer passes it through unchanged and rejects a `retract` payload on any
+other event. The processor deletes the matching finished Parts through
+`Session.removeParts`, which publishes `transcript.updated`; observers replace
+their transcript, and later model history omits the content. Active text and
+running or delegate-owning tool Parts are never removed.

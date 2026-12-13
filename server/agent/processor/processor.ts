@@ -54,6 +54,7 @@ import {
   EVENT_TOOL_ERROR,
   EVENT_START_STEP,
   EVENT_FINISH_STEP,
+  EVENT_CUSTOM,
 } from "./processor-events";
 
 /** Recorded model failures and unchanged Session operation failures. */
@@ -145,6 +146,9 @@ export const create = Effect.fn("Processor.create")(function* (input: {
   >();
 
   const activeTextStreams = new Map<string, TextPart | ReasoningPart>();
+  // Every text/reasoning Part by stream key, kept after it ends so a provider
+  // retraction can still find it. Values are committed Part identities only.
+  const streamedParts = new Map<string, { id: string; messageID: string }>();
   // Cleanup closes the instance before storage writes, so late callbacks cannot
   // create new tool waiters or write progress even if cleanup fails.
   let closed = false;
@@ -283,6 +287,7 @@ export const create = Effect.fn("Processor.create")(function* (input: {
         };
         yield* session.createPart(part);
         activeTextStreams.set(key, part);
+        streamedParts.set(key, { id: part.id, messageID: part.messageID });
         break;
       }
       case EVENT_TEXT_DELTA:
@@ -488,6 +493,40 @@ export const create = Effect.fn("Processor.create")(function* (input: {
         });
         destination.message = updated;
         destination.step = "finished";
+        break;
+      }
+      case EVENT_CUSTOM: {
+        // The provider discarded content it already streamed (e.g. a Claude
+        // response the CLI dropped and replaced). Remove its finished Parts;
+        // active or delegate-owning Parts stay, and unknown IDs are no-ops.
+        const retract = event.providerMetadata?.openchart?.retract;
+        if (retract === undefined) break;
+        const removals = new Map<string, string[]>();
+        const remove = (part: { id: string; messageID: string }) =>
+          removals.set(part.messageID, [
+            ...(removals.get(part.messageID) ?? []),
+            part.id,
+          ]);
+        for (const id of retract.streamIds)
+          for (const key of [`text:${id}`, `reasoning:${id}`]) {
+            const part = streamedParts.get(key);
+            if (part === undefined || activeTextStreams.has(key)) continue;
+            streamedParts.delete(key);
+            remove(part);
+          }
+        for (const callID of retract.toolCallIds) {
+          const part = toolPartsByCallID.get(callID);
+          if (
+            part === undefined ||
+            isToolActive(part) ||
+            part.childSessionIds.length > 0
+          )
+            continue;
+          toolPartsByCallID.delete(callID);
+          remove(part);
+        }
+        for (const [messageID, partIDs] of removals)
+          yield* session.removeParts({ messageID, partIDs });
         break;
       }
       default:

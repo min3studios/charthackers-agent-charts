@@ -16,6 +16,7 @@ import type {
 import {
   delegateFinishStep,
   delegateStartStep,
+  retractContent,
   scopedMetadata,
   type ProviderDelegateCall,
   type ProviderNativeToolOutput,
@@ -146,6 +147,16 @@ export class TurnTranslator {
     string,
     { parent: Scope; finished: boolean }
   >();
+  /** Stream and tool call IDs each native message produced, for `supersedes`. */
+  private readonly produced = new Map<
+    string,
+    { streamIds: string[]; toolCallIds: string[] }
+  >();
+  /** Root stream blocks whose complete message has not arrived yet (it may come before or after the block ends). */
+  private readonly unclaimed: Array<{
+    id: string;
+    kind: "text" | "reasoning";
+  }> = [];
   private usage = ZERO_USAGE;
   private structured: unknown;
   private interrupted = false;
@@ -182,6 +193,9 @@ export class TurnTranslator {
       case "system":
         if (message.subtype === "init")
           this.options.onSession(message.session_id);
+        // A refusal fallback names what it withdrew once the retry resolves.
+        if (message.subtype === "model_refusal_fallback")
+          this.retract(message.retracted_message_uuids);
         return;
       case "stream_event":
         return this.streamEvent(message.parent_tool_use_id, message.event);
@@ -215,7 +229,10 @@ export class TurnTranslator {
             : undefined;
       // Structured output replaces root prose with the final JSON.
       if (kind === "text" && this.options.jsonMode) return;
-      if (kind) this.startBlock(`${event.index}`, generateId(), kind, scope);
+      if (!kind) return;
+      const id = generateId();
+      this.startBlock(`${event.index}`, id, kind, scope);
+      this.unclaimed.push({ id, kind });
       return;
     }
     if (event.type === "content_block_delta") {
@@ -274,8 +291,8 @@ export class TurnTranslator {
     kind: "text" | "reasoning",
     text: string,
     scope: Scope,
-  ): void {
-    if (!text) return;
+  ): string | undefined {
+    if (!text) return undefined;
     const id = generateId();
     const owner = scopedMetadata(scope);
     this.emit({
@@ -294,21 +311,75 @@ export class TurnTranslator {
       id,
       ...owner,
     });
+    return id;
+  }
+
+  // Superseded content: the CLI names earlier messages a later one replaces.
+
+  /** Records content under its native message UUID so a later `supersedes` can withdraw it. */
+  private record(
+    uuid: string | undefined,
+    content: { streamId?: string; toolCallId?: string },
+  ): void {
+    if (!uuid) return;
+    const entry = this.produced.get(uuid) ?? { streamIds: [], toolCallIds: [] };
+    if (content.streamId) entry.streamIds.push(content.streamId);
+    if (content.toolCallId) entry.toolCallIds.push(content.toolCallId);
+    this.produced.set(uuid, entry);
+  }
+
+  /** The newest unclaimed root block of this kind belongs to the complete message now arriving. */
+  private claim(kind: "text" | "reasoning"): string | undefined {
+    for (let index = this.unclaimed.length - 1; index >= 0; index--)
+      if (this.unclaimed[index]!.kind === kind)
+        return this.unclaimed.splice(index, 1)[0]!.id;
+    return undefined;
+  }
+
+  /** Withdraws everything the named messages produced; unknown UUIDs are no-ops. */
+  private retract(uuids: readonly string[] | undefined): void {
+    const streamIds: string[] = [];
+    const toolCallIds: string[] = [];
+    for (const uuid of uuids ?? []) {
+      const entry = this.produced.get(uuid);
+      if (!entry) continue;
+      this.produced.delete(uuid);
+      streamIds.push(...entry.streamIds);
+      toolCallIds.push(...entry.toolCallIds);
+    }
+    if (streamIds.length + toolCallIds.length === 0) return;
+    this.emit(
+      retractContent(null, {
+        streamIds: [...new Set(streamIds)],
+        toolCallIds: [...new Set(toolCallIds)],
+      }),
+    );
   }
 
   // Complete messages carry tool calls, subagent content, and tool results.
 
   private assistant(message: SDKAssistantMessage): void {
     const scope = message.parent_tool_use_id;
+    this.retract(message.supersedes);
     if (!this.scopeOpen(scope)) return;
+    const uuid = message.uuid;
     for (const block of message.message.content as ContentBlock[]) {
       switch (block.type) {
         case "text":
-          if (scope !== null) this.wholeBlock("text", block.text, scope);
+          this.record(uuid, {
+            streamId:
+              scope === null
+                ? this.claim("text")
+                : this.wholeBlock("text", block.text, scope),
+          });
           break;
         case "thinking":
-          if (scope !== null)
-            this.wholeBlock("reasoning", block.thinking, scope);
+          this.record(uuid, {
+            streamId:
+              scope === null
+                ? this.claim("reasoning")
+                : this.wholeBlock("reasoning", block.thinking, scope),
+          });
           break;
         case "tool_use":
           if (this.options.jsonMode && block.name === STRUCTURED_OUTPUT_TOOL)
@@ -316,6 +387,7 @@ export class TurnTranslator {
           if (SUBAGENT_TOOLS.has(block.name))
             this.startDelegate(block.id, block.name, block.input, scope);
           else this.toolCall(block.id, block.name, block.input, scope);
+          this.record(uuid, { toolCallId: block.id });
           break;
         default:
           break;
@@ -328,6 +400,8 @@ export class TurnTranslator {
     if (typeof content === "string") return;
     for (const block of content) {
       if (block.type !== "tool_result") continue;
+      // A withdrawn tool result withdraws its whole call.
+      this.record(message.uuid, { toolCallId: block.tool_use_id });
       if (this.delegates.has(block.tool_use_id))
         this.finishDelegate(
           block.tool_use_id,
