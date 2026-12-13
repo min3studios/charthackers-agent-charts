@@ -215,16 +215,31 @@ describe("logical model tiers", () => {
     expect(choices[0]?.providerID).toBe(CODEX);
   });
 
-  it("omits unsupported providers and unclassified native models from prompt choices", () => {
+  it("omits unsupported providers from prompt choices", () => {
     expect(modelChoices({ id: "typo", name: "Unknown", models: [] })).toEqual(
       [],
     );
-    expect(
+  });
+
+  it("offers non-winning native models by exact ID after the tiers", () => {
+    const choices =
       modelChoices({
         id: CODEX,
         name: "Codex",
-        models: [model("future-model", CODEX)],
-      })[0]?.models,
-    ).toEqual([]);
+        models: classifyModels(codexTiers, [
+          model("gpt-6-astra", CODEX),
+          model("gpt-6-sol", CODEX),
+          model("future-model", CODEX),
+          { ...model("internal-model", CODEX), hidden: true },
+        ]),
+      })[0]?.models ?? [];
+    const ids = choices.map(({ id }) => id);
+    // gpt-6-astra wins tier 4 (and tier 5 falls back to it); gpt-6-sol wins tier 3.
+    expect(ids.slice(0, 3)).toEqual([TIER5, TIER4, TIER3]);
+    expect(ids.slice(-2)).toEqual(["future-model", "internal-model"]);
+    expect(ids).not.toContain("gpt-6-astra");
+    expect(ids).not.toContain("gpt-6-sol");
+    // Hidden models stay listed; menus decide whether to show them.
+    expect(choices.at(-1)).toMatchObject({ hidden: true, providerID: CODEX });
   });
 });

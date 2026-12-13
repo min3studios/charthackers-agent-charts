@@ -114,3 +114,59 @@ test("menus offer only present tiers with native names, efforts, and saved tier 
   ).toBeInTheDocument();
   expect(providers).toEqual(original);
 });
+
+test("more models offers non-tier natives by exact ID, hides CLI-hidden models, and stays open for a native choice", async () => {
+  const native = (id: string, hidden?: boolean): AvailableModel => ({
+    kind: "language",
+    id,
+    name: id,
+    providerID: CODEX,
+    capabilities: { input: {}, output: {} },
+    ...(hidden ? { hidden } : {}),
+  });
+  const providers = modelChoices({
+    id: CODEX,
+    name: "Codex",
+    models: classifyModels(codexTiers, [
+      native("gpt-6-astra"),
+      native("future-model"),
+      native("internal-model", true),
+    ]),
+  });
+  const select = vi.fn();
+  const user = userEvent.setup();
+  const view = render(
+    <ModelPicker
+      providers={providers}
+      model={{ providerID: CODEX, modelID: TIER4 }}
+      onChange={select}
+    />,
+  );
+  await user.click(screen.getByRole("combobox", { name: "gpt-6-astra" }));
+  expect(
+    screen.queryByRole("option", { name: "future-model Codex" }),
+  ).not.toBeInTheDocument();
+  const toggle = screen.getByRole("button", { name: "More models (1)" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await user.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(
+    screen.queryByRole("option", { name: "internal-model Codex" }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("option", { name: "future-model Codex" }));
+  expect(select).toHaveBeenLastCalledWith({
+    providerID: CODEX,
+    modelID: "future-model",
+  });
+  view.rerender(
+    <ModelPicker
+      providers={providers}
+      model={{ providerID: CODEX, modelID: "future-model" }}
+      onChange={select}
+    />,
+  );
+  await user.click(screen.getByRole("combobox", { name: "future-model" }));
+  expect(
+    screen.getByRole("button", { name: "More models (1)" }),
+  ).toHaveAttribute("aria-expanded", "true");
+});

@@ -12,6 +12,13 @@ export function isModelMenuOption(model: { id: string; tier?: number }) {
   );
 }
 
+/** Offer a discovered model by its exact native ID in "more models" menus; hidden native models stay out. @example const more = models.filter(isMoreModelOption); */
+export function isMoreModelOption(model: { id: string; hidden?: boolean }) {
+  return (
+    !(MODEL_TIER_IDS as readonly string[]).includes(model.id) && !model.hidden
+  );
+}
+
 /**
  * Uses the first visible menu option only when no preference exists. Unavailable
  * choices stay unresolved; unsupported variants retain the existing default behavior.

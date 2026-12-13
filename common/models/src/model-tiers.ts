@@ -117,8 +117,11 @@ export function resolveModelTier(
 }
 
 /**
- * Projects supported providers into tier-only picker choices, including downward fallbacks.
- * Tier choices retain the resolved model's native name and metadata.
+ * Projects supported providers into picker choices: tier choices (IDs like
+ * `tier4`, including downward fallbacks) followed by every other discovered
+ * model under its exact native ID, for an optional "more models" menu.
+ * Tier choices retain the resolved model's native name and metadata. A native
+ * model that is already a visible tier's winner is not repeated.
  * Execution resolves the ID again; menus can use the actual tier to hide absent tiers.
  * @example const choices = providers.flatMap(modelChoices);
  */
@@ -129,15 +132,22 @@ export function modelChoices(provider: {
 }) {
   const providerID = MODEL_PROVIDER_IDS.find((id) => id === provider.id);
   if (!providerID) return [];
+  const winners = new Set<string>();
+  const tiers = [...MODEL_TIER_IDS].reverse().flatMap((id, index) => {
+    const model = resolveModelTier(providerID, id, provider.models);
+    if (!model) return [];
+    // A tier's own winner (not a downward fallback) is already on the menu.
+    if (model.tier === MODEL_TIER_IDS.length - index) winners.add(model.id);
+    return [{ ...model, providerID, id }];
+  });
+  const natives = provider.models
+    .filter((model) => !winners.has(model.id))
+    .map((model) => ({ ...model, providerID }));
   return [
     {
       id: providerID,
       name: provider.name,
-      models: [...MODEL_TIER_IDS].reverse().flatMap((id) => {
-        const model = resolveModelTier(providerID, id, provider.models);
-        if (!model) return [];
-        return [{ ...model, providerID, id }];
-      }),
+      models: [...tiers, ...natives],
     },
   ];
 }

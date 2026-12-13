@@ -57,9 +57,6 @@ describe("AgentPromptInput", () => {
     { providerID: "unknown", modelID: "tier1" },
     { providerID: "codxe", modelID: "tier1" },
     { providerID: "openai-compatible", modelID: "tier1" },
-    { providerID: CODEX, modelID: "tier0" },
-    { providerID: CODEX, modelID: "tier6" },
-    { providerID: CODEX, modelID: "gpt-6-astra" },
     { providerID: CODEX, modelID: "" },
   ])("rejects invalid model selection $providerID/$modelID", (model) => {
     expect(() =>
@@ -71,13 +68,24 @@ describe("AgentPromptInput", () => {
     ).toThrow();
   });
 
-  it("derives closed provider and tier types from the prompt schema", () => {
+  it("derives closed provider types and tier-or-native model IDs from the prompt schema", () => {
     expectTypeOf<AgentPromptModel["providerID"]>().toEqualTypeOf<
       "codex" | "claude-code" | "antigravity" | "grok"
     >();
     expectTypeOf<AgentPromptModel["modelID"]>().toEqualTypeOf<
-      "tier1" | "tier2" | "tier3" | "tier4" | "tier5"
+      "tier1" | "tier2" | "tier3" | "tier4" | "tier5" | string
     >();
+  });
+
+  it("accepts an exact native model ID chosen from more models", () => {
+    const model = { providerID: CODEX, modelID: "gpt-6-astra" };
+    expect(
+      Schema.decodeUnknownSync(AgentPromptInput)({
+        agent: "analyst",
+        model,
+        parts: [{ type: "text", text: "Analyze" }],
+      }).model,
+    ).toEqual(model);
   });
 
   it("keeps caller-supplied Part IDs optional in the derived TypeScript type", () => {

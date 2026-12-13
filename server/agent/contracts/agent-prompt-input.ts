@@ -7,16 +7,24 @@ import {
 } from "@openchart/models/model-tiers";
 import * as Part from "./part";
 
-/** Supported provider and logical tier frozen into an accepted prompt. */
+/**
+ * Supported provider and model frozen into an accepted prompt. `modelID` is a
+ * logical tier (`tier1`-`tier5`, resolved at execution with provider-local
+ * downward fallback) or an exact native SDK ID chosen from "more models",
+ * which must still be discovered at execution or the run fails with ModelNotFound.
+ */
 export const AgentPromptModel = Schema.Struct({
   providerID: Schema.Literals(MODEL_PROVIDER_IDS),
-  modelID: Schema.Literals(MODEL_TIER_IDS),
+  modelID: Schema.Union([
+    Schema.Literals(MODEL_TIER_IDS),
+    Schema.String.check(Schema.isMinLength(1)),
+  ]),
   selectedVariant: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
 })
   .mapFields(Struct.map(Schema.mutableKey))
   .annotate({ parseOptions: { onExcessProperty: "error" } });
 
-/** Product model selection; execution resolves its tier to a native SDK model. */
+/** Product model selection; execution resolves a tier, or matches an exact native ID. */
 export type AgentPromptModel = typeof AgentPromptModel.Type;
 
 function toPromptPartInput<
@@ -129,7 +137,7 @@ function refineAgentPromptParts(input: {
  * |-- workspaceId?               Workspace selection; parent or Home default if omitted
  * |-- model                      Product model selection for this run
  * |   |-- providerID             Supported provider identity
- * |   |-- modelID                Logical tier1 through tier5
+ * |   |-- modelID                Logical tier1-tier5, or an exact native ID
  * |   `-- selectedVariant?       Variant when explicitly selected
  * `-- parts[]                    Ordered, non-empty input content / intent
  *     |-- text                   Prompt text

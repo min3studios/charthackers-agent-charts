@@ -67,6 +67,13 @@ export const AvailableModel = z
      */
     tier: z.number().int().positive().optional(),
 
+    /**
+     * True when the native CLI hides this model from its own picker. Hidden
+     * models stay discoverable, selectable by exact ID and eligible for tiers;
+     * only optional "more models" menus leave them out.
+     */
+    hidden: z.boolean().optional(),
+
     // Omitted capability facts are unknown; false means known unsupported.
     capabilities: z.object({
       temperature: z.boolean().optional(),
