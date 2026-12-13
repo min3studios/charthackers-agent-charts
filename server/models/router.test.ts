@@ -72,7 +72,7 @@ async function serve() {
   };
 }
 
-test("lists tier choices under models without the old Agent route", async () => {
+test("lists tier and native choices under models without the old Agent route", async () => {
   const f = await serve();
   try {
     const model = AvailableModel.parse({
@@ -97,6 +97,8 @@ test("lists tier choices under models without the old Agent route", async () => 
           { ...model, id: "tier3" },
           { ...model, id: "tier2" },
           { ...model, id: "tier1" },
+          // The native model follows by exact ID; it wins tier1, so menus skip it.
+          { ...model, tierWinner: true },
         ],
       },
     ]);
