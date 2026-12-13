@@ -92,6 +92,8 @@ function nativeResult(content: ToolResultContent | undefined): {
 } {
   if (typeof content === "string" || content === undefined)
     return { result: content ?? "" };
+  // Synthetic outcomes (interrupted, discarded) are plain JSON objects.
+  if (!Array.isArray(content)) return { result: content as Json };
   const attachments: ProviderNativeToolOutput["attachments"] = [];
   const texts: string[] = [];
   for (const block of content as unknown as Array<Record<string, unknown>>) {
@@ -348,6 +350,17 @@ export class TurnTranslator {
       toolCallIds.push(...entry.toolCallIds);
     }
     if (streamIds.length + toolCallIds.length === 0) return;
+    // The processor removes only finished Parts, so finish what is still open
+    // first: a dropped tool call may never get a result, and its block may
+    // still be streaming. Delegates keep their own lifecycle.
+    for (const id of streamIds) {
+      for (const [index, stream] of this.streams)
+        if (stream.id === id) this.streams.delete(index);
+      this.endBlock(id);
+    }
+    for (const id of toolCallIds)
+      if (this.openTools.has(id) && !this.delegates.has(id))
+        this.toolResult(id, { status: "discarded" }, true);
     this.emit(
       retractContent(null, {
         streamIds: [...new Set(streamIds)],

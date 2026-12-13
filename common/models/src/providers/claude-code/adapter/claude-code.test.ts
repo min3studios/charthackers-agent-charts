@@ -892,6 +892,35 @@ describe("Claude adapter", () => {
     expect(compact(events)).toContain("text-delta:root:Final");
   });
 
+  it("finishes a superseded tool call that never got a result before retracting it", async () => {
+    const { model } = setup();
+    const call = toolUse("t9", "Read", { file_path: "/a" });
+    script.scenarios.push(async function* () {
+      yield init();
+      yield call;
+      // The CLI dropped the call: no tool_result, only a replacement.
+      yield {
+        ...assistant([{ type: "text", text: "Retry" }]),
+        supersedes: [call.uuid],
+      };
+      yield result();
+    });
+    const events = await collect(
+      conformProviderStream(
+        run(model, [{ role: "user", content: "hi" }]).fullStream,
+      ),
+    );
+    const kinds = events.flatMap((part) =>
+      part.type === "tool-result" || part.type === "tool-error"
+        ? [`${part.type}:${part.toolCallId}`]
+        : part.type === "custom"
+          ? [`custom:${part.kind}`]
+          : [],
+    );
+    // The call ends before the retraction, and only once.
+    expect(kinds).toEqual(["tool-error:t9", "custom:openchart.retract"]);
+  });
+
   it("retracts what a refusal fallback names, once", async () => {
     const { model } = setup();
     const refused = assistant([{ type: "text", text: "Refused" }]);
