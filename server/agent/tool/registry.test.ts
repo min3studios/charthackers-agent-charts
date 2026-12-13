@@ -78,6 +78,7 @@ test("exposes the built-in catalog and executes Echo", async () => {
     "tea_check",
     "tea_run",
     "skill",
+    "save_skill",
   ]);
   expect(result.all.map((tool) => tool.id)).toEqual(result.ids);
   expect(result.all[0]?.parameters).toBe(Parameters);
@@ -114,6 +115,7 @@ test("shares initialization within a service while isolating returned catalogs a
       "tea_check",
       "tea_run",
       "skill",
+      "save_skill",
     ]);
     expect((yield* registry.all())[0]).toBe(echo);
     return echo;
