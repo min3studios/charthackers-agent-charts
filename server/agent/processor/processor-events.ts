@@ -71,6 +71,11 @@ export const EVENT_TOOL_CALL = "tool-call" as const;
 export const EVENT_TOOL_RESULT = "tool-result" as const;
 /** Fails a running tool; a paired error for invalid input is ignored. */
 export const EVENT_TOOL_ERROR = "tool-error" as const;
+/**
+ * Provider markers that are not transcript Parts. Only `openchart.retract`
+ * affects the transcript: it deletes the named, already-finished content Parts.
+ */
+export const EVENT_CUSTOM = "custom" as const;
 /** Opens a destination step and commits its start marker. */
 export const EVENT_START_STEP = "start-step" as const;
 /** Requires terminal Parts, then commits step usage and its finish marker. */
