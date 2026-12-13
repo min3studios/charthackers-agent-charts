@@ -136,6 +136,14 @@ export default async function writeWidgetTypes() {
   );
 }
 
+// Explicit heap for the declaration child; see generateWidgetTypesInChild.
+// A heap size already chosen through NODE_OPTIONS wins over this default.
+const childHeapLimit = process.env.NODE_OPTIONS?.includes(
+  "--max-old-space-size",
+)
+  ? []
+  : ["--max-old-space-size=4096"];
+
 const moduleId = "virtual:widget-types";
 const resolvedId = `\0${moduleId}`;
 
@@ -143,6 +151,9 @@ const resolvedId = `\0${moduleId}`;
  * Generates the widget SDK declaration files in a child process. The roll-up's
  * TypeScript program spans the app; inside a bundler's process it pushes
  * Desktop builds past the default heap, so Vite and Desktop tooling call this.
+ * The child gets an explicit 4 GiB heap unless NODE_OPTIONS already sets one:
+ * it peaks near 2.3 GiB, above Node's default limit (about a quarter of system
+ * memory) on machines with roughly 10 GiB or less.
  * @example const { files } = await generateWidgetTypesInChild();
  */
 export async function generateWidgetTypesInChild(): Promise<
@@ -150,7 +161,7 @@ export async function generateWidgetTypesInChild(): Promise<
 > {
   const { stdout } = await promisify(execFile)(
     process.execPath,
-    [fileURLToPath(import.meta.url)],
+    [...childHeapLimit, fileURLToPath(import.meta.url)],
     { maxBuffer: 64 * 1024 * 1024 },
   );
   return JSON.parse(stdout);
