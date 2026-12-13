@@ -15,15 +15,20 @@ import { SectionPage } from "@openchart/app/app/section-page";
 import { Button } from "@openchart/app/components/ui/button";
 import { Card, CardItem } from "@openchart/app/components/ui/settings/card";
 import type { useConfig } from "@openchart/app/hooks/use-config";
+import { ACCOUNTS_ENABLED } from "@openchart/app/features/account/accounts-enabled";
 
-/** UI navigation metadata; section names and ordering are not user configuration. */
-export const settingsSections = [
+const accountSections = [
   { path: "/app/settings/profile", title: "Profile", icon: UserRound },
   {
     path: "/app/settings/subscription",
     title: "Subscription",
     icon: CreditCard,
   },
+] as const;
+
+/** UI navigation metadata; section names and ordering are not user configuration. Account sections appear only when ACCOUNTS_ENABLED. */
+export const settingsSections = [
+  ...(ACCOUNTS_ENABLED ? accountSections : []),
   { path: "/app/settings/interface", title: "Appearance", icon: Palette },
   { path: "/app/settings/alerts", title: "Alerts", icon: Bell },
   { path: "/app/settings/models", title: "Models", icon: SlidersHorizontal },
