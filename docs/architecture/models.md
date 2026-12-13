@@ -453,7 +453,7 @@ context suffixes.
 Claude's `resolvedModel` can match catalog metadata and tier aliases without replacing that ID.
 Claude's name uses the native `displayName`, which includes the model version.
 The full description is preserved separately. Pickers therefore show versions
-such as Fable 5.1, Opus 5.5, and Sonnet 5.5 without parsing model IDs or
+such as Fable 5.2, Opus 5.5, and Sonnet 5.5 without parsing model IDs or
 maintaining a second name mapping.
 The binding excludes the CLI's `default` selection alias from public discovery.
 Native capability metadata is partial; models.dev supplies missing capabilities,
@@ -479,9 +479,9 @@ capability it needs for dynamic tools.
 
 Exact SDK model IDs match the OpenAI models.dev catalog. Native identities,
 efforts, and input modalities take precedence; catalog-only models are never
-advertised. The preferred mapping is `gpt-6-luna` → tier 1, `gpt-5.6-terra` → tier 2,
-`gpt-6.1-sol` → tier 3, and `gpt-6-astra` → tier 4, with older Luna/Sol versions as
-fallbacks. Results sort by descending tier, then each tier's
+advertised. The preferred mapping is `gpt-6-luna` → tier 1, `gpt-6.1-terra` → tier 2,
+`gpt-6.2-sol` → tier 3, and `gpt-6.3-astra` → tier 4, with older versions of each
+family as fallbacks. Results sort by descending tier, then each tier's
 mapping order. Unclassified models follow in native order. Repeated discovery
 reads native state again and reuses the catalog reader's snapshot.
 
@@ -529,7 +529,7 @@ catalog. Context suffixes are never stripped to guess a base model's limits.
 Native effort levels and positive adaptive-thinking capability override catalog
 metadata. Explicit unsupported effort selection gives `[]`; missing effort
 metadata stays unknown. Explicit aliases/canonical IDs map haiku → tier 1,
-sonnet (including Sonnet 5.5) → tier 2, opus → tier 3, and fable (including Fable 5.1) → tier 4, with
+sonnet (including Sonnet 5.5) → tier 2, opus → tier 3, and fable (including Fable 5.2) → tier 4, with
 descending tiers and mapping preference followed by unclassified models in
 native order.
 

@@ -113,8 +113,8 @@ describe("logical model tiers", () => {
   });
 
   it("ranks the newest discovered Codex and Claude models at the top of their tiers", () => {
-    // Discovery order from Codex 0.177.4 and Claude Code 2.1.346; untiered
-    // models would sort last and never be selected for a tier.
+    // A sample of model IDs first discovered with Codex 0.177.4 and Claude
+    // Code 2.1.346; untiered models would sort last and never be selected.
     const codex = classifyModels(codexTiers, [
       model("gpt-6-astra", CODEX),
       model("gpt-6.1-sol", CODEX),

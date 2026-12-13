@@ -1,5 +1,12 @@
 // Purpose: Guards native permission-mode inheritance against the real Claude Agent SDK's process arguments.
-import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -9,18 +16,16 @@ import { nativeQuery } from "./native-query";
 
 let directory: string;
 let executable: string;
-let argvFile: string;
 
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), "claude-argv-"));
-  argvFile = join(directory, "argv");
   executable = join(directory, "claude");
-  // A stand-in CLI that appends each invocation's arguments, one per line,
-  // then exits, so the real SDK builds and spawns its full command line
-  // without a network call. A blank line separates invocations.
+  // A stand-in CLI that writes each invocation's arguments NUL-separated to its
+  // own file, then exits. The real SDK builds and spawns its full command line
+  // without a network call, and empty arguments cannot shift flags between runs.
   await writeFile(
     executable,
-    `#!/bin/sh\n{ for arg in "$@"; do printf '%s\\n' "$arg"; done; echo; } >> "${argvFile}"\nexit 1\n`,
+    `#!/bin/sh\nprintf '%s\\0' "$@" > "${directory}/argv.$$"\nexit 1\n`,
   );
   await chmod(executable, 0o755);
 });
@@ -46,9 +51,15 @@ async function spawnedArguments(
   } finally {
     request.close();
   }
-  const invocations = (await readFile(argvFile, "utf8"))
-    .split("\n\n")
-    .map((invocation) => invocation.split("\n").filter(Boolean));
+  const invocations = await Promise.all(
+    (await readdir(directory))
+      .filter((name) => name.startsWith("argv."))
+      .map(async (name) =>
+        (await readFile(join(directory, name), "utf8"))
+          .split("\0")
+          .slice(0, -1),
+      ),
+  );
   // The conversation process is the invocation that carries the prompt stream.
   const conversation = invocations.find((argv) =>
     argv.includes("--input-format"),
