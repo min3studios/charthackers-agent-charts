@@ -2731,9 +2731,7 @@ test("model and variant restore from each Session's latest User message, includi
   const input = await screen.findByRole("textbox", { name: "Message" });
   await waitFor(() => expect(input).toHaveAttribute("contenteditable", "true"));
   await user.click(screen.getByRole("combobox", { name: "Test model" }));
-  await user.click(
-    await screen.findByRole("option", { name: "Other model" }),
-  );
+  await user.click(await screen.findByRole("option", { name: "Other model" }));
   await user.click(
     screen.getByRole("combobox", { name: "Other model Default" }),
   );
@@ -2784,9 +2782,7 @@ test("model and variant restore from each Session's latest User message, includi
     screen.getByRole("combobox", { name: "Other model high" }),
   ).toBeInTheDocument();
   await user.click(screen.getByRole("combobox", { name: /^Other model/ }));
-  await user.click(
-    await screen.findByRole("option", { name: "Test model" }),
-  );
+  await user.click(await screen.findByRole("option", { name: "Test model" }));
   await user.click(screen.getByRole("button", { name: "Chat 2" }));
   await waitFor(() =>
     expect(screen.getByRole("combobox", { name: "Test model" })).toBeEnabled(),
@@ -2957,9 +2953,7 @@ test("first prompt selects its Session before admission and retries there withou
   const input = await screen.findByRole("textbox", { name: "Message" });
   await waitFor(() => expect(input).toHaveAttribute("contenteditable", "true"));
   await user.click(screen.getByRole("combobox", { name: "Test model" }));
-  await user.click(
-    await screen.findByRole("option", { name: "Other model" }),
-  );
+  await user.click(await screen.findByRole("option", { name: "Other model" }));
   await user.type(input, "Research earnings");
   await user.click(screen.getByRole("button", { name: "Send message" }));
   await waitFor(() => expect(rpc.agent.prompt.mutate).toHaveBeenCalledOnce());
