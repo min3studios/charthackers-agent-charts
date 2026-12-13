@@ -94,7 +94,7 @@ test.each([
   ["providerID", "codxe"],
   ["providerID", "openai-compatible"],
   ["modelID", "tier6"],
-  ["modelID", "gpt-6-astra"],
+  ["modelID", ""],
 ])(
   "rejects an invalid schedule model patch %s=%s without persisting it",
   async (field, value) => {

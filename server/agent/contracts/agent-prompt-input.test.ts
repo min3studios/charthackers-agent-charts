@@ -57,6 +57,8 @@ describe("AgentPromptInput", () => {
     { providerID: "unknown", modelID: "tier1" },
     { providerID: "codxe", modelID: "tier1" },
     { providerID: "openai-compatible", modelID: "tier1" },
+    { providerID: CODEX, modelID: "tier0" },
+    { providerID: CODEX, modelID: "tier6" },
     { providerID: CODEX, modelID: "" },
   ])("rejects invalid model selection $providerID/$modelID", (model) => {
     expect(() =>

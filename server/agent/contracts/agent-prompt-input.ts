@@ -17,7 +17,11 @@ export const AgentPromptModel = Schema.Struct({
   providerID: Schema.Literals(MODEL_PROVIDER_IDS),
   modelID: Schema.Union([
     Schema.Literals(MODEL_TIER_IDS),
-    Schema.String.check(Schema.isMinLength(1)),
+    // Native IDs never take the tier form, so a typo like `tier6` still fails.
+    Schema.String.check(
+      Schema.isMinLength(1),
+      Schema.isPattern(/^(?!tier\d+$)/),
+    ),
   ]),
   selectedVariant: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
 })
