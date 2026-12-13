@@ -401,7 +401,8 @@ test("shows named sections as headings and rows with live, sign-coloured metrics
   setup();
   await waitFor(() => expect(rows()).toEqual(["AAPL", "Tech", "MSFT", "NVDA"]));
   const msft = screen.getByRole("treeitem", { name: "MSFT" });
-  expect(msft).toHaveTextContent("396.00");
+  // Rows render before their quotes arrive; wait for the live value.
+  await waitFor(() => expect(msft).toHaveTextContent("396.00"));
   expect(screen.getAllByText("-4.00")[0]).toHaveClass("text-down");
   expect(screen.getByText("+10.00%")).toHaveClass("text-up");
   // Sub-dollar prices keep their precision; changes always round to cents.
