@@ -1,6 +1,7 @@
 # Brand
 
-App-owned React brand marks. OpenChartMark matches the OpenChart glyph in
+App-owned React brand marks. ChartHackersMark is the compact "CH" monogram for
+this fork; the full logo lives in `src/assets/charthackers-logo.png`. OpenChartMark matches the OpenChart glyph in
 `platform/desktop/assets/logo.svg`. Third-party marks (Discord, GitHub) keep their official
 geometry.
 

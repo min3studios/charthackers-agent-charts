@@ -17,11 +17,12 @@
 
 @layer base {
   :root {
-    --font-sans: "Inter", sans-serif;
+    --font-sans: "DM Sans", "Inter", sans-serif;
     --font-mono:
-      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
-      "Courier New", monospace;
+      "Space Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+      "Liberation Mono", "Courier New", monospace;
     --font-studio: var(--font-sans);
+    --font-display: "Barlow Condensed", "DM Sans", "Inter", sans-serif;
     --font-reading: var(--font-sans);
     --font-size-base: 16px;
 
@@ -157,6 +158,36 @@
   /* The heading hook uses the same family as body text. */
   .cn-font-heading {
     font-family: var(--font-sans);
+  }
+
+  /* ChartHackers display headline: heavy condensed caps, as on charthackers.com. */
+  .ch-headline {
+    font-family: var(--font-display);
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  /* ChartHackers terminal label: small spaced mono caps. */
+  .ch-label {
+    font-family: var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* Faint green 40px chart grid behind hero surfaces. */
+  .ch-grid-bg {
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        transparent 0 39px,
+        color-mix(in oklab, var(--primary) 4%, transparent) 39px 40px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 39px,
+        color-mix(in oklab, var(--primary) 3%, transparent) 39px 40px
+      );
   }
 
   .scrollbar-subtle {

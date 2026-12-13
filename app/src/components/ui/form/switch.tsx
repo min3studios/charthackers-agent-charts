@@ -21,7 +21,7 @@ export const Switch = React.forwardRef<
     aria-busy={loading || undefined}
     disabled={disabled || loading}
     className={cn(
-      "peer relative inline-flex h-[18px] w-[2.125rem] shrink-0 cursor-pointer items-center rounded-full border shadow-xs outline-none transition-all focus-visible:border-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-foreground data-[state=unchecked]:bg-input",
+      "peer relative inline-flex h-[18px] w-[2.125rem] shrink-0 cursor-pointer items-center rounded-full border shadow-xs outline-none transition-all focus-visible:border-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=unchecked]:bg-input",
       loading && "pointer-events-none w-[1.125rem]",
       className,
     )}

@@ -8,6 +8,7 @@ import {
   SidebarTrigger,
 } from "@openchart/app/components/ui/sidebar";
 import { AccountButton } from "@openchart/app/features/account/account-button";
+import { ChartHackersMark } from "@openchart/app/components/ui/brand/charthackers-mark";
 
 import { NavChats, type NavChatsProps } from "./nav-chats";
 import { NavMain } from "./nav-main";
@@ -35,7 +36,12 @@ export function LeftSidebar({
     <Sidebar variant="floating" collapsible="offcanvas">
       <SidebarHeader className="px-1">
         <div className="flex h-9 items-center justify-between px-2">
-          <span className="font-studio font-medium">OpenChart</span>
+          <span className="flex items-center gap-2">
+            <ChartHackersMark className="size-6 shrink-0 text-primary" />
+            <span className="ch-headline text-lg leading-none">
+              Chart<span className="text-primary">Hackers</span>
+            </span>
+          </span>
           <SidebarTrigger className="text-muted-foreground" />
         </div>
         <NavMain

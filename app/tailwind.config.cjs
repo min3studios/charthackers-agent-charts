@@ -10,6 +10,7 @@ module.exports = {
       mono: ["var(--font-mono)"],
       reading: ["var(--font-reading)"],
       studio: ["var(--font-studio)"],
+      display: ["var(--font-display)"],
     },
     container: {
       center: true,

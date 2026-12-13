@@ -49,20 +49,18 @@ test("light and dark declare the same semantic palette", () => {
   );
 });
 
-test("shared theme keeps Gray surfaces and Neutral primary colors", () => {
-  expect(declarations(palettes[0]!).get("--background")).toBe("oklch(1 0 0)");
-  expect(declarations(palettes[1]!).get("--background")).toBe(
-    "oklch(0.18 0 0)",
-  );
-  expect(declarations(palettes[0]!).get("--sidebar")).toBe("#f1f1f1");
-  expect(declarations(palettes[1]!).get("--sidebar")).toBe("#171717");
-  expect(declarations(palettes[0]!).get("--primary")).toBe("oklch(0.205 0 0)");
+test("shared theme keeps the ChartHackers surfaces and green primary", () => {
+  expect(declarations(palettes[0]!).get("--background")).toBe("#ffffff");
+  expect(declarations(palettes[1]!).get("--background")).toBe("#0c0f0f");
+  expect(declarations(palettes[0]!).get("--sidebar")).toBe("#eff2f1");
+  expect(declarations(palettes[1]!).get("--sidebar")).toBe("#060808");
+  expect(declarations(palettes[0]!).get("--primary")).toBe("#158a0c");
   expect(declarations(palettes[0]!).get("--primary-foreground")).toBe(
-    "oklch(0.985 0 0)",
+    "#ffffff",
   );
-  expect(declarations(palettes[1]!).get("--primary")).toBe("oklch(0.922 0 0)");
+  expect(declarations(palettes[1]!).get("--primary")).toBe("#39dc29");
   expect(declarations(palettes[1]!).get("--primary-foreground")).toBe(
-    "oklch(0.205 0 0)",
+    "#050707",
   );
   expect(
     shared.selector
@@ -73,7 +71,7 @@ test("shared theme keeps Gray surfaces and Neutral primary colors", () => {
   expect(declarations(shared).get("--sidebar-background")).toBe(
     "var(--sidebar)",
   );
-  expect(foundation.get("--font-sans")).toBe('"Inter", sans-serif');
+  expect(foundation.get("--font-sans")).toBe('"DM Sans", "Inter", sans-serif');
   expect(foundation.get("--font-size-base")).toBe("16px");
   expect(foundation.get("--text-sm")).toBe(
     "calc(var(--font-size-base) * 0.875)",

@@ -1,11 +1,30 @@
-# OpenChart design
+# ChartHackers Agent Charts design
+
+This fork of OpenChart wears the [ChartHackers](https://charthackers.com/) brand:
+a dark trading-terminal look with hacker-green accents.
+
+## Brand
+
+- **Palette.** Dark is the default theme: near-black surfaces (`#0c0f0f` canvas,
+  `#060808` sidebar, `#111414` cards, `#1e2626` borders), warm off-white text
+  (`#eceae4`), muted teal-gray secondary text, and `#39dc29` green as the primary
+  action color. Up moves use brand green; down moves use the logo red `#e74c3c`.
+  Light theme mirrors the same roles with a darker green for contrast.
+- **Type.** DM Sans for interface text, Space Mono for code and terminal labels,
+  Barlow Condensed (900, uppercase) for display headlines. Inter remains the
+  fallback for scripts outside the Latin subsets.
+- **Brand utilities** in `globals.css`: `ch-headline` (condensed caps headline),
+  `ch-label` (spaced mono caps label), `ch-grid-bg` (faint 40px green grid for hero
+  surfaces). Use them sparingly for brand moments; dense UI stays in DM Sans.
+- **Marks.** `ChartHackersMark` is the compact "CH" monogram; the full cap logo is
+  `src/assets/charthackers-logo.png`.
 
 ## Foundation
 
 Build on existing libraries and shared components:
 
 - The shell keeps one visual language across navigation, surfaces, spacing,
-  Inter typography, settings Card/CardItem and Sonner.
+  brand typography, settings Card/CardItem and Sonner.
 - Shared buttons, forms and general controls live in `components/ui`, including
   the event calendar. Keep one shared Button and the existing Dialog; do not fork
   them per feature.
@@ -23,15 +42,15 @@ under `components/ui`; placement follows [AGENTS.md](AGENTS.md).
   tokens; `fonts.css` owns bundled fonts. Tailwind maps these tokens, including
   complete CSS colors through `color-mix`. Do not duplicate palettes in JavaScript
   or create separate feature themes.
-- **Keep the established foundation.** Gray light/dark surfaces distinguish
-  sidebar and canvas; primary actions use the Neutral palette. Retain the 16px base,
+- **Keep the established foundation.** Distinct near-black/light surfaces
+  distinguish sidebar and canvas; primary actions use the brand green. Retain the 16px base,
   14px body, 10px base radius and 8px scrollbars. Shared buttons and header controls
   use `rounded-md`; keep the existing shapes in conversation components.
 - **Style at the owner.** Reuse shared primitives and variants; use Tailwind for
   layout and visual values. Local CSS is for third-party overrides, generated
   content and effects utilities cannot express; repeated selectors may use
   `@apply`. Shared styles contain no feature-specific selectors.
-- **One applied theme.** Config owns the preference, defaulting to system;
+- **One applied theme.** Config owns the preference, defaulting to dark;
   [ThemeProvider](src/lib/theme/theme.tsx) applies it. App, portals, charts and Monaco
   follow that theme; imperative adapters use `useDarkTheme`. Light/dark and nested
   scopes resolve the same token roles. Opt-in forms and their portals use

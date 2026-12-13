@@ -1,6 +1,6 @@
-// Purpose: Offer the GitHub repository and Discord server from the sidebar account row.
+// Purpose: Offer the ChartHackers community and the upstream OpenChart repository from the sidebar account row.
 import { communityUrls } from "@openchart/app/app/community-urls";
-import { DiscordMark } from "@openchart/app/components/ui/brand/discord-mark";
+import { ChartHackersMark } from "@openchart/app/components/ui/brand/charthackers-mark";
 import { GitHubMark } from "@openchart/app/components/ui/brand/github-mark";
 import { Button } from "@openchart/app/components/ui/button";
 import {
@@ -8,12 +8,17 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@openchart/app/components/ui/tooltip";
+import { cn } from "@openchart/app/utils/cn";
 
-// Discord's mark carries its own color; GitHub's is monochrome and follows the text.
+// The ChartHackers mark uses the brand green; GitHub's is monochrome and follows the text.
 const links = [
-  { label: "Discord", url: communityUrls.discord, Mark: DiscordMark },
-  { label: "GitHub", url: communityUrls.github, Mark: GitHubMark },
+  { label: "ChartHackers", url: communityUrls.chartHackers, Mark: GreenMark },
+  { label: "Built on OpenChart", url: communityUrls.github, Mark: GitHubMark },
 ];
+
+function GreenMark({ className }: { className?: string }) {
+  return <ChartHackersMark className={cn(className, "text-primary")} />;
+}
 
 /** Solid brand links that open in the system browser; Desktop routes new windows outside the app. @example <AccountButton actions={<CommunityLinks />} /> */
 export function CommunityLinks() {

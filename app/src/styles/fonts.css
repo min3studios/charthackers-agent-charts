@@ -1,4 +1,4 @@
-/* Purpose: Bundle Inter for interface text and headings. */
+/* Purpose: Bundle ChartHackers brand fonts (DM Sans, Space Mono, Barlow Condensed) with Inter as the Unicode fallback. */
 /* Inter */
 @font-face {
   font-family: "Inter";
@@ -134,4 +134,67 @@
   src: url("./fonts/inter/Inter_18pt-BlackItalic.ttf") format("truetype");
   font-weight: 900;
   font-style: italic;
+}
+
+/* ChartHackers brand fonts (SIL OFL 1.1, latin subsets; Inter covers other scripts). */
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("./fonts/dm-sans/DMSans-Variable-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: italic;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("./fonts/dm-sans/DMSans-Italic-Variable-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/space-mono/SpaceMono-Regular-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/space-mono/SpaceMono-Bold-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/barlow-condensed/BarlowCondensed-600-latin.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/barlow-condensed/BarlowCondensed-700-latin.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 800;
+  font-display: swap;
+  src: url("./fonts/barlow-condensed/BarlowCondensed-800-latin.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 900;
+  font-display: swap;
+  src: url("./fonts/barlow-condensed/BarlowCondensed-900-latin.woff2")
+    format("woff2");
 }

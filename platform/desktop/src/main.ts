@@ -192,7 +192,7 @@ function start(): void {
   async function createWindow(path = "/app"): Promise<void> {
     if (quitting) return;
     const window = new BrowserWindow({
-      title: "OpenChart",
+      title: "ChartHackers",
       width: 1280,
       height: 840,
       minWidth: 800,

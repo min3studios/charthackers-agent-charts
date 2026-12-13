@@ -121,7 +121,7 @@ test("returns domain defaults without creating settings.json, then persists only
   const fixture = await serve();
   try {
     expect(await fixture.client.config.get.query()).toMatchObject({
-      appearance: { theme: "system" },
+      appearance: { theme: "dark" },
       notifications: { sound: "chime" },
       providers: { binance: { enabled: true }, yfinance: { enabled: true } },
       models: {
@@ -146,7 +146,7 @@ test("returns domain defaults without creating settings.json, then persists only
       appearance: {},
     });
     expect((await fixture.client.config.get.query()).appearance.theme).toBe(
-      "system",
+      "dark",
     );
   } finally {
     await fixture.close();
@@ -188,7 +188,7 @@ test("preserves private namespaces, merges independent changes, and resets whole
       providers: { yfinance: { enabled: false } },
     });
     expect(await fixture.client.config.get.query()).toMatchObject({
-      appearance: { theme: "system" },
+      appearance: { theme: "dark" },
       providers: { binance: { enabled: true }, yfinance: { enabled: false } },
     });
   } finally {
@@ -353,7 +353,7 @@ test("SSE publishes writes once, invalidates broken files, and recovers after re
     await unlink(fixture.filename);
     await vi.waitFor(() => expect(live.changes()).toHaveLength(4));
     expect((await fixture.client.config.get.query()).appearance.theme).toBe(
-      "system",
+      "dark",
     );
     expect(live.errors).toEqual([]);
   } finally {

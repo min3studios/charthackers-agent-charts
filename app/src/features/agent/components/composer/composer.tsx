@@ -40,7 +40,7 @@ export function AgentComposer({
     <ComposerPrimitive.Unstable_TriggerPopoverRoot>
       <ComposerPrimitive.AttachmentDropzone asChild>
         <ComposerPrimitive.Root asChild>
-          <Container className="group/composer relative flex w-full flex-col rounded-[28px] border border-[#e5e5e5] bg-white px-2 py-2 focus-within:border-[#d0d0d0] data-[dragging=true]:bg-muted dark:border-transparent dark:bg-[#212121] dark:focus-within:border-transparent">
+          <Container className="group/composer relative flex w-full flex-col rounded-[28px] border border-[#e5e5e5] bg-white px-2 py-2 focus-within:border-[#d0d0d0] data-[dragging=true]:bg-muted dark:border-border dark:bg-card dark:focus-within:border-primary/40">
             <ComposerAttachments />
             <ComposerQuotePreview />
             {context}
@@ -86,7 +86,7 @@ export function AgentComposer({
                   <AuiIf condition={(s) => s.thread.isRunning}>
                     <ComposerPrimitive.Cancel
                       aria-label="Stop generating"
-                      className="flex size-9 items-center justify-center rounded-full bg-[#0d0d0d] text-white dark:bg-white dark:text-black"
+                      className="flex size-9 items-center justify-center rounded-full bg-[#0d0d0d] text-white dark:bg-primary dark:text-primary-foreground"
                     >
                       <div className="size-2.5 rounded-[2px] bg-current" />
                     </ComposerPrimitive.Cancel>
@@ -94,7 +94,7 @@ export function AgentComposer({
                   <AuiIf condition={(s) => !s.thread.isRunning}>
                     <ComposerPrimitive.Send
                       aria-label="Send message"
-                      className="flex size-9 items-center justify-center rounded-full bg-[#0d0d0d] text-white transition-opacity disabled:opacity-30 dark:bg-white dark:text-black"
+                      className="flex size-9 items-center justify-center rounded-full bg-[#0d0d0d] text-white transition-opacity disabled:opacity-30 dark:bg-primary dark:text-primary-foreground"
                     >
                       <ArrowUpIcon className="size-6" />
                     </ComposerPrimitive.Send>

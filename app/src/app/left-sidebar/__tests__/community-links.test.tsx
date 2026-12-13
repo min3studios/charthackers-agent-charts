@@ -1,4 +1,4 @@
-// Purpose: Verify the sidebar's community icons open GitHub and Discord outside the app.
+// Purpose: Verify the sidebar's community icons open ChartHackers and the upstream GitHub repository outside the app.
 import { render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
@@ -13,8 +13,8 @@ test("community icons are labeled links that open in a new window", () => {
     </SidebarProvider>,
   );
   for (const [name, url] of [
-    ["Discord", communityUrls.discord],
-    ["GitHub", communityUrls.github],
+    ["ChartHackers", communityUrls.chartHackers],
+    ["Built on OpenChart", communityUrls.github],
   ]) {
     const link = screen.getByRole("link", { name });
     expect(link).toHaveAttribute("href", url);

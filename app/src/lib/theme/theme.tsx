@@ -49,9 +49,9 @@ function applyTheme(theme: Theme, systemDark: boolean) {
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
 }
 
-/** Reads the profile's hint once before mounting React. Unavailable/invalid storage falls back to system; this never writes storage. @example const initialTheme = bootstrapTheme(connection); */
+/** Reads the profile's hint once before mounting React. Unavailable/invalid storage falls back to the dark brand theme; this never writes storage. @example const initialTheme = bootstrapTheme(connection); */
 export function bootstrapTheme(connection: BackendConnection): Theme {
-  let theme: Theme = "system";
+  let theme: Theme = "dark";
   try {
     const cached = localStorage.getItem(themeStorageKey(connection));
     if (cached === "dark" || cached === "light" || cached === "system")

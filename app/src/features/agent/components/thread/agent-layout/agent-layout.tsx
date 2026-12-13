@@ -16,6 +16,7 @@ import {
 import type { FloatingViewerBounds } from "@openchart/app/components/ui/floating-viewer/floating-viewer";
 import { TooltipIconButton } from "@openchart/app/components/ui/tooltip-icon-button/tooltip-icon-button";
 import { cn } from "@openchart/app/utils/cn";
+import chartHackersLogo from "@openchart/app/assets/charthackers-logo.png";
 
 /** Arrange view slots without owning session state or submission. `suggestions` sits below the composer in the empty state only. @example <AgentLayout empty={empty} transcript={<AgentTranscript />} composer={<AgentComposer />} /> */
 export function AgentLayout({
@@ -123,13 +124,21 @@ export function AgentLayout({
   }, [empty, floating]);
 
   return empty ? (
-    <div className="flex min-h-0 grow flex-col overflow-y-auto px-4">
+    <div className="ch-grid-bg flex min-h-0 grow flex-col overflow-y-auto px-4">
       {/* Equal rows around the composer keep it centered; content grows away from it. */}
       <div className="mx-auto grid w-full max-w-3xl grow grid-cols-1 grid-rows-[1fr_auto_1fr] gap-6 pb-[16vh]">
         <div className="flex flex-col justify-end gap-6">
-          <h1 className="text-center font-studio text-2xl font-normal leading-7">
-            Where should we begin?
-          </h1>
+          <div className="flex flex-col items-center gap-3 text-center">
+            <img
+              src={chartHackersLogo}
+              alt=""
+              className="size-20 rounded-2xl border border-primary/20 shadow-[0_0_32px_-8px] shadow-primary/40"
+            />
+            <p className="ch-label text-2xs text-primary">
+              ChartHackers · Agent Charts
+            </p>
+            <h1 className="ch-headline text-3xl">Where should we begin?</h1>
+          </div>
           {children}
         </div>
         {composer}
@@ -157,7 +166,7 @@ export function AgentLayout({
           <ThreadPrimitive.ScrollToBottom asChild>
             <TooltipIconButton
               tooltip="Scroll to latest message"
-              className="absolute -top-10 z-10 self-center rounded-full border bg-background p-2 disabled:invisible dark:border-white/15 dark:bg-[#2a2a2a]"
+              className="absolute -top-10 z-10 self-center rounded-full border bg-background p-2 disabled:invisible dark:border-border dark:bg-card"
             >
               <ChevronDownIcon className="size-5" />
             </TooltipIconButton>

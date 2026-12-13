@@ -36,7 +36,7 @@ vi.mock("@openchart/app/app/routes/settings/provider-access", () => ({
   useRefreshProviderAccess: () => ({ mutate: vi.fn() }),
 }));
 
-test("a downloaded update replaces the Discord and GitHub icons on the account row", () => {
+test("a downloaded update replaces the ChartHackers and GitHub icons on the account row", () => {
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addEventListener() {},
@@ -65,22 +65,21 @@ test("a downloaded update replaces the Discord and GitHub icons on the account r
     </MemoryRouter>,
   );
   const restart = { name: "Restart to install OpenChart 0.1.10" };
-  expect(screen.getByRole("link", { name: "Discord" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "ChartHackers" })).toHaveAttribute(
     "href",
-    communityUrls.discord,
+    communityUrls.chartHackers,
   );
-  expect(screen.getByRole("link", { name: "GitHub" })).toHaveAttribute(
-    "href",
-    communityUrls.github,
-  );
+  expect(
+    screen.getByRole("link", { name: "Built on OpenChart" }),
+  ).toHaveAttribute("href", communityUrls.github);
   expect(screen.queryByRole("button", restart)).not.toBeInTheDocument();
   act(() => announce("OpenChart 0.1.10"));
   expect(screen.getByRole("button", restart)).toBeInTheDocument();
   expect(
-    screen.queryByRole("link", { name: "Discord" }),
+    screen.queryByRole("link", { name: "ChartHackers" }),
   ).not.toBeInTheDocument();
   expect(
-    screen.queryByRole("link", { name: "GitHub" }),
+    screen.queryByRole("link", { name: "Built on OpenChart" }),
   ).not.toBeInTheDocument();
   // The account link stays, now followed by the restart button alone.
   expect(screen.getByRole("link", { name: "Xiaowen Zhang" })).toHaveAttribute(
