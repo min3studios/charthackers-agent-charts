@@ -9,6 +9,15 @@ import { temporaryHome } from "@openchart/server/home.test-utils";
 import { catalogLayer, makeDataset } from "@openchart/server/data";
 import { createTransport } from "@openchart/app/lib/transport/transport";
 
+// Generic Feed machinery is exercised with the retained, unregistered adapters.
+vi.mock("@openchart/server/data/providers", async (importOriginal) =>
+  (
+    await import("@openchart/server/data/providers/retained.test-utils")
+  ).withRetainedProviders(
+    await importOriginal<typeof import("@openchart/server/data/providers")>(),
+  ),
+);
+
 test("indexes 1000 listings while a real SSE subscriber remains live; public writes are absent", async () => {
   const rows = Array.from({ length: 1000 }, (_, i) => ({
     symbol: `PAIR${i}USDT`,

@@ -26,6 +26,12 @@ export const AssetClass = Schema.Literals([
 ]);
 export type AssetClass = typeof AssetClass.Type;
 
+/** How a market trades: a spot pair, a perpetual swap, or a dated future.
+ * Separates one pair's spot and derivative listings, like TradingView's `.P`.
+ */
+export const MarketType = Schema.Literals(["spot", "perpetual", "future"]);
+export type MarketType = typeof MarketType.Type;
+
 /** Optional company detail attached to an instrument. */
 export const Company = Schema.Struct({
   id: Schema.Finite, // provider-scoped numeric id; some providers have none
@@ -56,6 +62,7 @@ export const Listing = Schema.Struct({
   symbol: Schema.String, // provider-scoped symbol of the listing
   name: Schema.optionalKey(Schema.String), // human readable name
   class: Schema.optionalKey(AssetClass), // asset class of the listing
+  marketType: Schema.optionalKey(MarketType), // spot, perpetual or dated future
   venue: Schema.optionalKey(Schema.String), // venue name within the provider
   currency: Schema.String, // currency of the listing, required
   mic: Schema.optionalKey(Schema.String), // ISO 10383 venue id

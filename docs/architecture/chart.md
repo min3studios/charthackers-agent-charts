@@ -6,7 +6,7 @@ React Grid Layout to place widgets; the Chart widget still uses CSS Grid inside.
 
 The sidebar owns Dashboard creation and navigation; DashboardPage renders widgets from the Dashboard placements.
 New Dashboard calls `resources.macro.createDashboardWithChart()`. The backend creates the
-Dashboard, a default Binance `BTCUSDT` daily Chart, and the placement in one transaction; on success the app navigates to the new Dashboard.
+Dashboard, a default CCXT Binance `BTC/USDT` daily Chart, and the placement in one transaction; on success the app navigates to the new Dashboard.
 The fixed initial config does not read Feed. Each Dashboard has one Chart configuration and at most one Chart widget. The Widgets dropdown adds its placement; the widget queries configuration by dashboardId or offers symbol selection when none exists.
 Mounting the page does not backfill data and does not inherit previous charts.
 The symbol control in the top-left corner of the page reads and writes Query on its own; its target comes from the Dashboard's single frontend selection state.
@@ -422,23 +422,21 @@ The initial Feed version query does not block chat, settings, or other routes; b
 arrives. A notification failure keeps the client and its consumers, and the Provider offers a way to reconnect.
 No business IPC, second connection manager, or bootstrap is added. Tokens, client objects, and URLs that contain tokens are never persisted.
 
-The default runtime registers Binance / YFinance, but Providers are **off by default**. Enable them through the existing
+The default runtime registers only CCXT (crypto exchanges), enabled by default. Toggle it through the existing
 Settings → Data Providers; Config writes the configuration to settings.json, and
 the Feed version updates with the Catalog. The saved content:
 
 ```json
 {
   "providers": {
-    "binance": { "enabled": true },
-    "yfinance": { "enabled": true }
+    "ccxt": { "enabled": true }
   }
 }
 ```
 
 The file lives in the desktop userData; the development App is named OpenChart Development. Tests use only an isolated
 profile. Provider / Config own the full configuration, and it is not put into Chart.State.
-getCapabilities is read before a symbol is picked; for example, Binance is raw / 24h, and Yahoo is currently split /
-regular. Resource.session reuses the common/market SessionType and must not allow only stock sessions.
+getCapabilities is read before a symbol is picked; for example, CCXT is raw / 24h with the resolutions each exchange serves. Resource.session reuses the common/market SessionType and must not allow only stock sessions.
 Compare inputs must support this chart's interval / session / adjustment. A failure is shown explicitly, with no retry under a different identity.
 
 The production origin is openchart://app, and localStorage restores across restarts. In Electron development, a change in the Vite port

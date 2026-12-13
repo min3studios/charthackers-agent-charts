@@ -34,8 +34,8 @@ export function Subscription(props: {
     <div className="w-full max-w-3xl space-y-8">
       <p className="text-sm text-muted-foreground">
         OpenChart Desktop is free. OpenChart Cloud market data has been retired.
-        Use TradingView, Yahoo Finance or another available data provider.
-        Existing billing details remain available below.
+        Use the crypto exchanges data provider (CCXT) instead. Existing billing
+        details remain available below.
       </p>
       <SubscriptionDetails {...props} />
     </div>

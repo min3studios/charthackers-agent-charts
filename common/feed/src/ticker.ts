@@ -25,6 +25,18 @@ const byVenueSymbol = {
     venueSymbol(listing)?.toUpperCase() === symbol.toUpperCase(),
 };
 
+// CCXT lists one unified symbol on many exchanges, and contract symbols carry
+// their own colon (BTC/USDT:USDT), so the exchange id always comes first:
+// `kraken:BTC/USD`, `bybit:BTC/USDT:USDT`. A listing without an exchange has
+// no ticker id.
+const exchangeSymbol = (listing: Listing) =>
+  listing.venue ? `${listing.venue}:${listing.symbol}` : undefined;
+const byExchangeSymbol = {
+  symbol: exchangeSymbol,
+  names: (symbol: string, listing: Listing) =>
+    exchangeSymbol(listing)?.toUpperCase() === symbol.toUpperCase(),
+};
+
 // How each provider writes a listing's symbol in a ticker id, and which
 // listing a symbol names. Every provider's rule lives here and nowhere else;
 // a provider whose listings also carry numeric ids can still be named by
@@ -39,6 +51,7 @@ const providers: Readonly<
   >
 > = {
   binance: bySymbol,
+  ccxt: byExchangeSymbol,
   // OpenChart listings also carry numeric ids; scripts still name them by symbol.
   openchart: bySymbol,
   tradingview: byVenueSymbol,
@@ -56,6 +69,7 @@ const rulesOf = (provider: string) =>
  *
  * @example tickerId({ provider: "binance", listing }); // "binance:BTCUSDT"
  * @example tickerId({ provider: "tradingview", listing }); // "tradingview:BITSTAMP:BTCUSD"
+ * @example tickerId({ provider: "ccxt", listing }); // "ccxt:bybit:BTC/USDT:USDT"
  */
 export function tickerId({
   provider,

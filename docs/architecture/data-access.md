@@ -120,7 +120,7 @@ publishing replacements or withdrawals. Retirement closes admission and signals
 subscriptions; it does not interrupt accepted finite operations. Runtime request errors such as rate
 limits do not by themselves withdraw a whole Provider.
 
-Binance and Yahoo need no API key. Each owns `providers.<name>.enabled`, default
+Binance, CCXT and Yahoo need no API key. Each owns `providers.<name>.enabled`, default
 true, observes native configuration reloads and manages its Dataset scope.
 Each owns a client created once per Provider Layer, retaining quota and cooldown
 state across activations. Binance owns request weights, advertised quotas and
@@ -134,9 +134,19 @@ later requests until it is refused (403, or 451 for a restricted location),
 unreachable or failing. That restores the default and races again, so a pick
 that recovers comes back; request errors and rate limits keep the pick. An
 explicit `restUrl` or `websocketUrl` skips the race.
+CCXT owns one exchange instance per configured exchange and activation, created
+on first use and closed, with its WebSocket subscriptions, when the activation
+retires. Each instance throttles through CCXT's own rate limiter; CCXT calls
+cannot be aborted, so cancellation abandons their results. Catalogs load on
+first use, never at activation, because parsing them blocks the event loop;
+a failed load is retried with a reload. Each exchange's raw CCXT markets persist
+under the profile's `cache/ccxt/` and install into the instance on its next
+first use, so charts open without downloading markets again (up to about 20
+seconds for gate). Markets older than 6 hours refresh through a separate
+instance, then install: reloading the live instance would hold its requests.
 Access-checked Providers expose `checkAccess` and `refresh` independently of ready
 Datasets. Access is either granted or requires subscribing or managing an
-existing subscription; failed checks remain errors. Binance and Yahoo always grant
+existing subscription; failed checks remain errors. Binance, CCXT and Yahoo always grant
 access without network I/O; TradingView grants anonymous access, and a stored
 session must also validate. Settings renders the same contract for every Provider,
 without rewriting the enabled preference. Its retry and confirmed subscription

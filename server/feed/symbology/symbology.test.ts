@@ -10,6 +10,15 @@ import { symbologyResource } from "@openchart/server/resources/symbology";
 import { SymbolIndexUnavailable } from "./errors";
 import { SymbologyIndex } from "./symbology";
 
+// Index jobs need an indexable provider; only the retained Binance adapter is one.
+vi.mock("@openchart/server/data/providers", async (importOriginal) =>
+  (
+    await import("@openchart/server/data/providers/retained.test-utils")
+  ).withRetainedProviders(
+    await importOriginal<typeof import("@openchart/server/data/providers")>(),
+  ),
+);
+
 const hit = Schema.decodeUnknownSync(ProviderListing)({
   provider: "binance",
   listing: { symbol: "BTCUSDT", currency: "USDT" },

@@ -81,3 +81,23 @@ describe("TradingView ticker ids keep the venue", () => {
     expect(bare.names(listing("tradingview", "BTCUSD"))).toBe(false);
   });
 });
+
+describe("CCXT ticker ids lead with the exchange", () => {
+  test.each([
+    ["kraken", "BTC/USD"],
+    ["bybit", "BTC/USDT:USDT"],
+  ])("a listing on %s reads back as that listing only", (venue, symbol) => {
+    const one = listing("ccxt", symbol, venue);
+    const id = tickerId(one)!;
+    expect(id).toBe(`ccxt:${venue}:${symbol}`);
+    const ticker = parseTickerId(id)!;
+    expect(ticker.symbol).toBe(`${venue}:${symbol}`);
+    expect(ticker.names(one)).toBe(true);
+    expect(ticker.names(listing("ccxt", symbol, "okx"))).toBe(false);
+    expect(ticker.names(listing("binance", symbol, venue))).toBe(false);
+  });
+
+  test("a listing without an exchange has no ticker id", () => {
+    expect(tickerId(listing("ccxt", "BTC/USD"))).toBeUndefined();
+  });
+});

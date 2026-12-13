@@ -40,9 +40,14 @@ export function parseSymbolQuery(query: string): {
   };
 }
 
+// Pair separators never distinguish symbols: `SOLUSDT` names `SOL/USDT`.
+const compact = (value: string) => value.toUpperCase().replaceAll("/", "");
+
 /**
  * Stable search order shared by saved and live results: the exact symbol, then
- * symbols and then names starting with the query, then other matches. Within a
+ * symbols and then names starting with the query, then other matches. Symbols
+ * compare without `/`, so `SOLUSDT` is exact for `SOL/USDT` and a prefix of
+ * `SOL/USDT:USDT`, while `OKSOL/USDT` only contains it. Within a
  * rank, a source's primary listing comes first, then symbols sort by symbol,
  * provider, venue and name. Ranks come from the query alone; source scores are
  * never compared. A {@link parseSymbolQuery} venue also ranks the symbol at
@@ -54,11 +59,11 @@ export function compareSymbolListings(query: string) {
   const text = query.trim().toUpperCase();
   const { venue, symbol: symbolText, continuous } = parseSymbolQuery(text);
   const rank = ({ listing }: ProviderListing) => {
-    const symbol = listing.symbol.toUpperCase();
+    const symbol = compact(listing.symbol);
     const name = listing.name?.toUpperCase();
     const match = (value: string) => {
-      if (symbol === value) return 0;
-      if (symbol.startsWith(value)) return 1;
+      if (symbol === compact(value)) return 0;
+      if (symbol.startsWith(compact(value))) return 1;
       if (name?.startsWith(value)) return 2;
       return 3;
     };

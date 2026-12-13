@@ -31,7 +31,7 @@ import { assistant, seed } from "./transcript.test-utils";
 import { Parameters, TeaRunTool } from "./tea-run";
 import { teaConfigExample } from "./tea-shared";
 
-// The documented example: AAPL one-minute bars with every Bars column mapped.
+// The documented example: BTC/USDT one-minute bars with every Bars column mapped.
 const config = teaConfigExample;
 const node = Schema.decodeSync(Tea.NodeConfig)(config);
 const source = 'emit "price" close';
@@ -274,7 +274,7 @@ test("a Samples input matches market execution including warmup, visuals, alert 
     value: {
       status: "ok",
       rows: [
-        { average: 15, cross: [], realtime: false, symbol: "AAPL" },
+        { average: 15, cross: [], realtime: false, symbol: "BTC/USDT" },
         { average: 25, cross: [expect.any(Object)] },
       ],
     },

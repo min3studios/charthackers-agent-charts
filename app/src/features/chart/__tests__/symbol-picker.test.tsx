@@ -186,3 +186,39 @@ it.each(["matches", "empty", "failure", "denied"])(
     }
   },
 );
+
+it("tags a pair's spot and perpetual markets so they are told apart", async () => {
+  const listing = (symbol: string, marketType: "spot" | "perpetual") => ({
+    provider: ProviderId.make("ccxt"),
+    listing: {
+      symbol,
+      name: "SOL / USDT",
+      class: "crypto" as const,
+      marketType,
+      venue: "binance",
+      currency: "USDT",
+    },
+  });
+  search.mockReset();
+  search.mockResolvedValue([
+    listing("SOL/USDT", "spot"),
+    listing("SOL/USDT:USDT", "perpetual"),
+  ]);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <SymbolSearch initialQuery="SOLUSDT" onSelect={vi.fn()} />
+    </QueryClientProvider>,
+  );
+  try {
+    const spot = await screen.findByRole("button", { name: /^SOL\/USDT Spot/ });
+    expect(within(spot).getByText("Spot")).toBeVisible();
+    const perp = screen.getByRole("button", { name: /^SOL\/USDT:USDT Perp/ });
+    expect(within(perp).getByText("Perp")).toBeVisible();
+  } finally {
+    view.unmount();
+    client.clear();
+  }
+});

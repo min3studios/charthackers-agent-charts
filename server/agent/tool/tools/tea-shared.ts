@@ -60,8 +60,8 @@ export const resolveTeaSource = Effect.fn("TeaTool.resolveSource")(function* (
 });
 
 /**
- * A NodeConfig that reads one Bars series (AAPL one-minute bars from
- * yfinance) in the JSON form the tools accept: one input that lists every
+ * A NodeConfig that reads one Bars series (CCXT Binance BTC/USDT one-minute
+ * bars) in the JSON form the tools accept: one input that lists every
  * Bars column, and a map that reads each column by name. Tool descriptions
  * and `docs/agent/tea.md` show exactly this JSON.
  * @example JSON.stringify(teaConfigExample);
@@ -70,11 +70,11 @@ export const teaConfigExample: Tea.NodeConfigEncoded = Schema.encodeSync(
   Tea.NodeConfig,
 )({
   ...Tea.barsInputs({
-    provider: ProviderId.make("yfinance"),
-    listing: { symbol: "AAPL", currency: "USD" },
+    provider: ProviderId.make("ccxt"),
+    listing: { symbol: "BTC/USDT", venue: "binance", currency: "USDT" },
     resolution: "1m",
-    session: "regular",
-    adjustment: "split",
+    session: "24h",
+    adjustment: "raw",
   }),
   parameters: {},
   requests: {},

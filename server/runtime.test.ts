@@ -23,7 +23,7 @@ import {
   type Dataset,
 } from "@openchart/server/data";
 import type { DatasetDefinition } from "@openchart/server/data/dataset";
-import { binanceSymbology } from "@openchart/server/data/providers/binance/datasets/definitions";
+import { ccxtMarkets } from "@openchart/server/data/providers/ccxt/datasets/definitions";
 import { ResourceChanged } from "@openchart/server/lib/resource/events";
 import { sql } from "drizzle-orm";
 import { expect, test, vi } from "vitest";
@@ -73,7 +73,7 @@ test("Resource and committed Feed versions use one eagerly acquired Events subsc
   const owner = Scope.makeUnsafe();
   const states = Effect.runSync(SubscriptionRef.make<readonly Dataset[]>([]));
   const dataset = await Effect.runPromise(
-    makeDataset(binanceSymbology, {
+    makeDataset(ccxtMarkets, {
       select: () => Effect.succeed([]),
       search: () => Effect.succeed([]),
     }).pipe(Scope.provide(owner)),
@@ -85,7 +85,7 @@ test("Resource and committed Feed versions use one eagerly acquired Events subsc
     datasets: catalogLayer(
       Effect.succeed([
         {
-          definitions: [binanceSymbology],
+          definitions: [ccxtMarkets],
           watch: () => SubscriptionRef.changes(states),
         },
       ]),
@@ -128,9 +128,7 @@ test("Provider-owned settings disable and restore datasets without rebuilding th
     JSON.stringify({
       probe: "same runtime",
       providers: {
-        binance: { enabled },
-        yfinance: { enabled: false },
-        tradingview: { enabled: false },
+        ccxt: { enabled },
       },
     });
   await writeFile(filename, settings(false));
@@ -153,7 +151,7 @@ test("Provider-owned settings disable and restore datasets without rebuilding th
       expect(await runtime.runPromise(catalog.list())).toHaveLength(2);
       expect(await runtime.runPromise(feed.getVersion())).not.toBe(before);
     });
-    const active = await ready(binanceSymbology);
+    const active = await ready(ccxtMarkets);
     const previous = await runtime.runPromise(feed.getVersion());
     await writeFile(filename, settings("invalid"));
     await vi.waitFor(async () => {
@@ -163,7 +161,7 @@ test("Provider-owned settings disable and restore datasets without rebuilding th
     await expect(
       runtime.runPromise(active.search({ query: "BTC" })),
     ).rejects.toMatchObject({
-      dataset: binanceSymbology.name,
+      dataset: ccxtMarkets.name,
       operation: "search",
       reason: { _tag: "Dataset.Retired" },
     });
@@ -171,7 +169,7 @@ test("Provider-owned settings disable and restore datasets without rebuilding th
     await vi.waitFor(async () =>
       expect(await runtime.runPromise(catalog.list())).toHaveLength(2),
     );
-    expect(await ready(binanceSymbology)).not.toBe(active);
+    expect(await ready(ccxtMarkets)).not.toBe(active);
     expect(await runtime.runPromise(Config.string("probe"))).toBe(
       "same runtime",
     );

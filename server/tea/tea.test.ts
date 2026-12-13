@@ -45,6 +45,20 @@ import { WorkspaceId } from "@openchart/server/resources/workspace/entity";
 import { temporaryHome } from "@openchart/server/home.test-utils";
 import * as Tea from "./tea";
 
+// Generic Feed machinery is exercised with the retained, unregistered adapters.
+vi.mock("@openchart/server/data/providers", async (importOriginal) =>
+  (
+    await import("@openchart/server/data/providers/retained.test-utils")
+  ).withRetainedProviders(
+    await importOriginal<typeof import("@openchart/server/data/providers")>(),
+  ),
+);
+vi.mock("@openchart/server/data/providers/retired", async () =>
+  (
+    await import("@openchart/server/data/providers/retired.test-utils")
+  ).retainedRetirement(),
+);
+
 const series = Schema.decodeUnknownSync(BarsRequest)({
   provider: "binance",
   listing: {

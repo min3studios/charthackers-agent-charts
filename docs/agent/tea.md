@@ -43,11 +43,15 @@ change the series fields:
   "inputs": {
     "bars": {
       "_tag": "Bars",
-      "provider": "yfinance",
-      "listing": { "symbol": "AAPL", "currency": "USD" },
+      "provider": "ccxt",
+      "listing": {
+        "symbol": "BTC/USDT",
+        "venue": "binance",
+        "currency": "USDT"
+      },
       "resolution": "1m",
-      "session": "regular",
-      "adjustment": "split",
+      "session": "24h",
+      "adjustment": "raw",
       "schema": {
         "fields": [
           {
@@ -196,11 +200,15 @@ compiles and validates every definition, including disabled Rules; generic
       "inputs": {
         "bars": {
           "_tag": "Bars",
-          "provider": "yfinance",
-          "listing": { "symbol": "AAPL", "currency": "USD" },
+          "provider": "ccxt",
+          "listing": {
+            "symbol": "BTC/USDT",
+            "venue": "binance",
+            "currency": "USDT"
+          },
           "resolution": "1m",
-          "session": "regular",
-          "adjustment": "split",
+          "session": "24h",
+          "adjustment": "raw",
           "schema": {
             "fields": [
               {

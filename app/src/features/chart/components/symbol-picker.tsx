@@ -16,6 +16,7 @@ import {
 import { Input } from "@openchart/app/components/ui/input";
 import { useDatafeed } from "@openchart/app/hooks/use-datafeed";
 import { useSymbology } from "@openchart/app/hooks/use-symbology";
+import { MarketTypeBadge } from "./market-type-badge";
 
 /** The caller captures the chart target before opening this dialog. @example <SymbolPicker onSelect={selectListing} onClose={close} /> */
 export function SymbolPicker({
@@ -41,8 +42,8 @@ export function SymbolPicker({
         <DialogHeader>
           <DialogTitle>Find a symbol</DialogTitle>
           <DialogDescription>
-            Search by symbol or company name. Each result includes its data
-            provider.
+            Search by symbol or pair, or one exchange as kraken:BTC/USD. Each
+            result shows its exchange and market type.
           </DialogDescription>
         </DialogHeader>
         <SymbolSearch onSelect={onSelect} initialQuery={initialQuery} />
@@ -90,7 +91,7 @@ export function SymbolSearch({
     <>
       <Input
         aria-label="Search symbols"
-        placeholder="AAPL, Bitcoin, Microsoft…"
+        placeholder="BTC/USDT, SOLUSDT, kraken:ETH/USD…"
         value={query}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- The search field is the dialog's only purpose.
         autoFocus
@@ -125,10 +126,15 @@ export function SymbolSearch({
             type="button"
             key={providerListingKey(hit)}
             disabled={selection.isPending}
-            className="grid w-full grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-50"
+            className="grid w-full grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-50"
             onClick={() => selection.mutate(hit)}
           >
-            <span className="truncate font-semibold">{hit.listing.symbol}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate font-semibold">
+                {hit.listing.symbol}
+              </span>
+              <MarketTypeBadge listing={hit.listing} />
+            </span>
             <span className="truncate text-muted-foreground">
               {hit.listing.name}
             </span>

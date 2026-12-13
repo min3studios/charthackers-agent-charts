@@ -18,7 +18,7 @@ beforeEach(() => {
     home: temporaryHome(),
     databasePath: ":memory:",
     config: ConfigProvider.fromUnknown({
-      providers: { binance: { enabled: false }, yfinance: { enabled: false } },
+      providers: { ccxt: { enabled: false } },
     }),
     models: { fetchEnabled: false, userAgent: "dashboard-create-test" },
   });
@@ -30,7 +30,7 @@ afterEach(async () => {
   await runtime.dispose();
 });
 
-test("creates and returns a persisted Binance BTCUSDT Chart and placement without Feed access", async () => {
+test("creates and returns a persisted CCXT Binance BTC/USDT Chart and placement without Feed access", async () => {
   const feed = await runtime.runPromise(Feed.use((service) => service.get()));
   const search = vi.spyOn(feed.symbology, "search");
   const capabilities = vi.spyOn(feed.bars, "getCapabilities");
@@ -62,10 +62,12 @@ test("creates and returns a persisted Binance BTCUSDT Chart and placement withou
         adjustment: "raw",
         marketSources: [
           {
-            provider: "binance",
+            provider: "ccxt",
             listing: {
-              symbol: "BTCUSDT",
+              symbol: "BTC/USDT",
               class: "crypto",
+              marketType: "spot",
+              venue: "binance",
               currency: "USDT",
             },
           },
