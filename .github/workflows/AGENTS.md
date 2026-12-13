@@ -6,7 +6,10 @@
   Pass event text through `env`, never interpolate it into `run` scripts.
   Required check names are listed in CONTRIBUTING.md; keep them in sync.
 - Tea is the pinned public submodule. CI needs no private repository credentials.
-- Actions have read-only repository access. Never run untrusted pull-request
-  code with production credentials or use `pull_request_target` for builds.
-- Application releases use the documented signing-Mac commands. CI does not
-  publish updates or deploy separately owned hosted services.
+- Actions have read-only repository access, except `release.yml`, which runs
+  only on `main` with `contents: write` to tag and publish GitHub Releases.
+  Never run untrusted pull-request code with production credentials or use
+  `pull_request_target` for builds.
+- `release.yml` tags `v<version>` from `platform/desktop/package.json` once and
+  never moves tags. CI does not build installers, publish update feeds or deploy
+  separately owned hosted services.

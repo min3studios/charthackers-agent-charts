@@ -21,6 +21,7 @@ async function host(
   configurationError?: Error,
   production = false,
   switches: readonly string[] = [],
+  updateUrl = "https://downloads.example.com/darwin/arm64",
 ) {
   vi.resetModules();
   const resourcesPath = Object.getOwnPropertyDescriptor(
@@ -36,10 +37,7 @@ async function host(
     "OPENCHART_DESKTOP_BUILD",
     production ? "production" : "development",
   );
-  vi.stubEnv(
-    "OPENCHART_UPDATE_URL",
-    "https://downloads.longsurf.ai/openchart/darwin/arm64",
-  );
+  vi.stubEnv("OPENCHART_UPDATE_URL", updateUrl);
   const signals = (["SIGINT", "SIGTERM"] as const).map((signal) => ({
     signal,
     listeners: process.listeners(signal),
@@ -243,6 +241,17 @@ test("development packages never start automatic updates", async () => {
 });
 
 test.runIf(process.platform === "darwin" && process.arch === "arm64")(
+  "production builds without their own update feed never check for updates",
+  async () => {
+    const runtime = await host(undefined, true, [], "");
+    runtime.key.resolve(new Uint8Array(32));
+    runtime.ready.resolve(4321);
+    await vi.waitFor(() => expect(runtime.opened).toHaveBeenCalledOnce());
+    expect(runtime.updateElectronApp).not.toHaveBeenCalled();
+  },
+);
+
+test.runIf(process.platform === "darwin" && process.arch === "arm64")(
   "the page's update restart respects cancellation and waits for backend exit",
   async () => {
     const runtime = await host(undefined, true);
@@ -256,7 +265,7 @@ test.runIf(process.platform === "darwin" && process.arch === "arm64")(
       onNotifyUser: (info: { releaseName: string }) => void;
     };
     expect(options.updateSource.baseUrl).toBe(
-      "https://downloads.longsurf.ai/openchart/darwin/arm64",
+      "https://downloads.example.com/darwin/arm64",
     );
     const window = runtime.windows[0]!;
     // Release builds load the bundled app, not the development server.

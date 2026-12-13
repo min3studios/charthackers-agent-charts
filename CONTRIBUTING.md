@@ -82,7 +82,7 @@ Run the same application checks locally with `just check`.
 
 ```sh
 git remote add upstream https://github.com/longsurf-ai/openchart.git  # once
-git fetch upstream
+git fetch upstream --no-tags   # OpenChart's release tags are not ours
 git switch -c sync/upstream-$(date +%F) main
 git merge upstream/main
 just install --frozen-lockfile && just check
@@ -92,6 +92,39 @@ Open the PR as `chore(upstream): sync OpenChart <version or date>` and merge it
 with a **merge commit**. ChartHackers branding lives in a few files
 (`app/src/styles/*`, `app/src/components/ui/brand/charthackers-mark.tsx`, the
 sidebar header and the empty-chat hero) to keep conflicts small.
+
+## Versioning and releases
+
+The project follows [Semantic Versioning](https://semver.org/). The version
+lives in one place, `platform/desktop/package.json`, and each release is a
+`vX.Y.Z` tag with a matching [GitHub Release](https://github.com/min3studios/charthackers-agent-charts/releases).
+
+Before 1.0, bump the **minor** version for features or breaking changes and
+the **patch** version for fixes only. After 1.0, breaking changes bump the
+**major** version. The first ChartHackers release, 0.2.0, follows OpenChart 0.1.25.
+
+To release:
+
+1. On a `chore/release-vX.Y.Z` branch, run `just release-prepare X.Y.Z`. It
+   bumps the version in `package.json` and `bun.lock`, adds a draft entry to
+   `platform/desktop/src/changelog/changelog.json` (shown in
+   Settings → Changelog) and lists the PRs merged since the last release.
+2. Rewrite the draft entry for users, following
+   [its guide](platform/desktop/src/changelog/AGENTS.md).
+3. Open `chore(release): vX.Y.Z` and squash-merge it once CI passes.
+
+Merging it runs [Release](.github/workflows/release.yml). That workflow tags
+the merge commit `vX.Y.Z` and publishes a GitHub Release. The notes start with
+the changelog entry, followed by every merged PR grouped by its `type:` label
+(see [.github/release.yml](.github/release.yml)), so label your PRs. Tags are
+never moved or deleted.
+
+Releases do not yet include signed installers. The
+[macOS release runbook](docs/operations/desktop-release.md) is OpenChart's own
+signed build process: it uses Longsurf's certificate and download host. A
+production build only checks for updates when it is built with
+`OPENCHART_UPDATE_URL` pointing at a feed of our own, so builds from this repo
+never update themselves to stock OpenChart.
 
 ## Secrets and local state
 

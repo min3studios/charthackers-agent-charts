@@ -26,4 +26,4 @@ Owns Electron startup, backend, storage, packaging, updates and the
 - Production uses Longsurf Developer ID and `openchart-notary`; development is
   ad-hoc. Verify downloads before publishing R2 metadata last. Sidebar
   update restart honors editor cancellation and backend exit. Development never
-  auto-updates.
+  auto-updates; production does only when built with `OPENCHART_UPDATE_URL`.
