@@ -842,3 +842,72 @@ test("first-party results reject unmaterialized evidence instead of silently dro
     }),
   );
 });
+
+test("a provider retraction deletes finished content Parts and republishes the transcript", async () => {
+  await run((fixture) =>
+    Effect.gen(function* () {
+      const retract = (streamIds: string[], toolCallIds: string[] = []) =>
+        ({
+          type: "custom",
+          kind: "openchart.retract",
+          providerMetadata: {
+            openchart: { retract: { streamIds, toolCallIds } },
+          },
+        }) as LLM.SuccessStreamEvent;
+      fixture.source = () =>
+        streamOf(
+          { type: "start-step" },
+          { type: "reasoning-start", id: "thought" },
+          { type: "reasoning-delta", id: "thought", text: "Hmm" },
+          { type: "reasoning-end", id: "thought" },
+          { type: "text-start", id: "draft" },
+          { type: "text-delta", id: "draft", text: "Draft" },
+          { type: "text-end", id: "draft" },
+          { ...toolStart, providerExecuted: true },
+          { ...toolCall, providerExecuted: true },
+          {
+            ...toolFinish,
+            providerExecuted: true,
+            output: { output: { symbols: ["AAPL"] }, attachments: [] },
+          },
+          { type: "text-start", id: "open" },
+          { type: "text-delta", id: "open", text: "Still streaming" },
+          // An active stream is never removed; unknown IDs are no-ops.
+          retract(["thought", "draft", "open", "unknown"], ["call-1"]),
+          { type: "text-end", id: "open" },
+          { type: "text-start", id: "final" },
+          { type: "text-delta", id: "final", text: "Final" },
+          { type: "text-end", id: "final" },
+          finishStep(),
+          finish,
+        );
+      const processor = yield* Processor.create({
+        assistantMessage: fixture.assistant,
+        model,
+      });
+      yield* processor.process(fixture.request);
+      const saved = yield* fixture.session.getMessage({
+        sessionID: fixture.assistant.sessionID,
+        messageID: "assistant",
+      });
+      expect(
+        saved?.parts.map((part) =>
+          part.type === "text" ? `text:${part.text}` : part.type,
+        ),
+      ).toEqual([
+        "step-start",
+        "text:Still streaming",
+        "text:Final",
+        "step-finish",
+      ]);
+      // Observers replace their transcript once, after the removal commits.
+      expect(
+        fixture.published.filter(
+          (event) =>
+            (event.data as { event?: { type?: string } }).event?.type ===
+            EventType.MESSAGES_SNAPSHOT,
+        ),
+      ).toHaveLength(1);
+    }),
+  );
+});

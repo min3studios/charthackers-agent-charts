@@ -24,6 +24,7 @@ import { getPart } from "@openchart/server/agent/session/operations/get-part";
 import { createPart } from "@openchart/server/agent/session/operations/create-part";
 import { createParts } from "@openchart/server/agent/session/operations/create-parts";
 import { updatePart } from "@openchart/server/agent/session/operations/update-part";
+import { removeParts } from "@openchart/server/agent/session/operations/remove-parts";
 import { finishStep } from "@openchart/server/agent/session/operations/finish-step";
 import { interruptUnfinished } from "@openchart/server/agent/session/operations/interrupt-unfinished";
 import { Context, Layer } from "effect";
@@ -54,6 +55,7 @@ const operations = {
   createPart,
   createParts,
   updatePart,
+  removeParts,
   finishStep,
   interruptUnfinished,
 };

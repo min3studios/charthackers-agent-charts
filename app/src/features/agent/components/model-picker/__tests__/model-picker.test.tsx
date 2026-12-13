@@ -88,17 +88,31 @@ test("menus offer only present tiers with native names, efforts, and saved tier 
   );
   await user.click(screen.getByRole("combobox", { name: "gpt-6-astra high" }));
   expect(screen.getByRole("radio", { name: "high" })).toBeChecked();
-  expect(
-    screen.getAllByRole("option").map((option) => option.textContent),
-  ).toEqual([
-    "gpt-6-astraCodex",
-    "gpt-5.6-solCodex",
-    "gpt-5.6-terraCodex",
-    "gpt-5.6-lunaCodex",
-    "fable[1m]Claude Code",
+  const options = () =>
+    screen.getAllByRole("option").map((option) => option.textContent);
+  // The rail opens on the selected model's provider and lists only its models.
+  expect(screen.getByRole("button", { name: "Codex" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(options()).toEqual([
+    "gpt-6-astra",
+    "gpt-5.6-sol",
+    "gpt-5.6-terra",
+    "gpt-5.6-luna",
+    "future-model",
+  ]);
+  await user.click(screen.getByRole("button", { name: "Claude Code" }));
+  expect(options()).toEqual([
+    "fable[1m]",
+    // More models follow the tier table's preference order.
+    "fable",
+    "claude-fable-5-1",
+    "claude-fable-5-1[1m]",
   ]);
   expect(select).not.toHaveBeenCalled();
-  await user.click(screen.getByRole("option", { name: "gpt-5.6-sol Codex" }));
+  await user.click(screen.getByRole("button", { name: "Codex" }));
+  await user.click(screen.getByRole("option", { name: "gpt-5.6-sol" }));
   expect(select).toHaveBeenLastCalledWith({
     providerID: CODEX,
     modelID: TIER3,
@@ -118,7 +132,7 @@ test("menus offer only present tiers with native names, efforts, and saved tier 
   expect(providers).toEqual(original);
 });
 
-test("more models offers non-tier natives by exact ID, hides CLI-hidden models, and stays open for a native choice", async () => {
+test("more models lists non-tier natives by exact ID and hides CLI-hidden models", async () => {
   const native = (id: string, hidden?: boolean): AvailableModel => ({
     kind: "language",
     id,
@@ -146,17 +160,18 @@ test("more models offers non-tier natives by exact ID, hides CLI-hidden models, 
     />,
   );
   await user.click(screen.getByRole("combobox", { name: "gpt-6-astra" }));
+  // One provider needs no rail.
   expect(
-    screen.queryByRole("option", { name: "future-model Codex" }),
+    screen.queryByRole("group", { name: "Providers" }),
   ).not.toBeInTheDocument();
-  const toggle = screen.getByRole("button", { name: "More models (1)" });
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await user.click(toggle);
-  expect(toggle).toHaveAttribute("aria-expanded", "true");
   expect(
-    screen.queryByRole("option", { name: "internal-model Codex" }),
+    screen.getAllByRole("option").map((option) => option.textContent),
+  ).toEqual(["gpt-6-astra", "future-model"]);
+  expect(screen.getByText("More models")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("option", { name: "internal-model" }),
   ).not.toBeInTheDocument();
-  await user.click(screen.getByRole("option", { name: "future-model Codex" }));
+  await user.click(screen.getByRole("option", { name: "future-model" }));
   expect(select).toHaveBeenLastCalledWith({
     providerID: CODEX,
     modelID: "future-model",
@@ -169,13 +184,10 @@ test("more models offers non-tier natives by exact ID, hides CLI-hidden models, 
     />,
   );
   await user.click(screen.getByRole("combobox", { name: "future-model" }));
-  const selectedToggle = screen.getByRole("button", {
-    name: "More models (1)",
-  });
-  expect(selectedToggle).toHaveAttribute("aria-expanded", "true");
-  // The toggle still collapses the section while the selection lives in it.
-  await user.click(selectedToggle);
-  expect(selectedToggle).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("option", { name: "future-model" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 });
 
 test("a saved native ID that now wins a tier still resolves, without a duplicate menu row", () => {

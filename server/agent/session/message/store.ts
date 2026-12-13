@@ -255,6 +255,14 @@ export interface Interface {
   readonly updatePart: typeof updatePart;
 
   /**
+   * Deletes the named Parts of one Message and returns the IDs actually removed.
+   * IDs that are missing or belong to another Message are ignored. The caller
+   * owns execution checks and publication.
+   * @example yield* messageStore.deleteParts(tx, { messageID, partIDs });
+   */
+  readonly deleteParts: typeof deleteParts;
+
+  /**
    * Closes abandoned Assistant messages and active Parts across all Sessions.
    * Startup alone calls this before execution or observers exist. Completed
    * content and results survive; every write shares the caller's transaction.
@@ -821,6 +829,26 @@ const updatePart = Effect.fn("MessageStore.updatePart")(function* <
   return (yield* decodePart(row)) as Extract<Part, { type: P["type"] }>;
 });
 
+const deleteParts = Effect.fn("MessageStore.deleteParts")(function* (
+  tx: Tx,
+  input: {
+    readonly messageID: MessageInfo["id"];
+    readonly partIDs: readonly Part["id"][];
+  },
+) {
+  if (input.partIDs.length === 0) return [];
+  const rows = yield* tx
+    .delete(agentParts)
+    .where(
+      and(
+        eq(agentParts.messageId, input.messageID),
+        inArray(agentParts.id, [...input.partIDs]),
+      ),
+    )
+    .returning({ id: agentParts.id });
+  return rows.map(({ id }) => id);
+});
+
 const interruptUnfinished = Effect.fn("MessageStore.interruptUnfinished")(
   function* (tx: Tx, time: number) {
     const reason = "Execution interrupted by server restart";
@@ -922,5 +950,6 @@ export const messageStore: Interface = {
   getPart,
   insertPart,
   updatePart,
+  deleteParts,
   interruptUnfinished,
 };

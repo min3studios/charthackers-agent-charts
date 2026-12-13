@@ -53,6 +53,7 @@ Component-private hooks stay beside their component. Features never import each 
   Use `just desktop` and Computer Use for UI debugging; there is no browser entry.
   `features/account` owns
   the sidebar Profile link, the Clerk sign-in modal button, read-only Clerk identity and local Auth handoff.
+  `ACCOUNTS_ENABLED` (off in this build) gates those entry points and the Profile/Subscription settings.
   The workspace never waits for an account; a Clerk session's Cloud key handoff
   finishes in the background, and Cloud consumers wait for the local account.
   Native Clerk adapters stay in Desktop. MSW is test-only.

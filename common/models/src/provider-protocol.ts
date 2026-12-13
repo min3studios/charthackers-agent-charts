@@ -22,6 +22,25 @@ export const PROVIDER_DELEGATE_START_STEP_KIND =
   "openchart.delegate-start-step";
 export const PROVIDER_DELEGATE_FINISH_STEP_KIND =
   "openchart.delegate-finish-step";
+/** Custom marker kind that withdraws content the provider itself discarded. */
+export const PROVIDER_RETRACT_KIND = "openchart.retract";
+
+/**
+ * Content a provider discarded after emitting it, e.g. a response the CLI dropped
+ * and replaced. IDs are this request's text/reasoning stream IDs and tool call
+ * IDs; the processor deletes the matching committed Parts. Unknown IDs are no-ops.
+ */
+export const ProviderRetract = z
+  .object({
+    streamIds: z.array(z.string().min(1)),
+    toolCallIds: z.array(z.string().min(1)),
+  })
+  .strict()
+  .refine(
+    (value) => value.streamIds.length + value.toolCallIds.length > 0,
+    "A retraction must name content",
+  );
+export type ProviderRetract = z.infer<typeof ProviderRetract>;
 
 /** The authored delegate invocation; the parent proxy does not supply child output. */
 export const ProviderDelegateCall = z
@@ -151,6 +170,8 @@ const delegateMetadata = {
   openDelegate: ProviderDelegateCall.optional(),
   /** Finishes delegateCallId's step; transport-only, on the finish-step marker. */
   finishDelegate: ProviderDelegateFinishStep.optional(),
+  /** Withdraws discarded content; only on a `custom` PROVIDER_RETRACT_KIND marker. */
+  retract: ProviderRetract.optional(),
 };
 
 /**
@@ -241,6 +262,22 @@ export function delegateFinishStep(
     ...scopedMetadata(delegateCallId, {
       finishDelegate: { finishReason, usage: ZERO_DELEGATE_USAGE },
     }),
+  };
+}
+
+/**
+ * Withdraws content the provider discarded after emitting it. The processor
+ * deletes the matching Parts of the owning Message and republishes its transcript.
+ * @example this.emit(retractContent(null, { streamIds: [id], toolCallIds: [] }));
+ */
+export function retractContent(
+  scope: string | null,
+  retract: ProviderRetract,
+): LanguageModelV4StreamPart {
+  return {
+    type: "custom",
+    kind: PROVIDER_RETRACT_KIND,
+    ...scopedMetadata(scope, { retract }),
   };
 }
 

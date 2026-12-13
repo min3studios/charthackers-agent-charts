@@ -705,9 +705,7 @@ test("restores model, effort and workspace, then saves only picker changes and r
   expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
   await user.click(screen.getByRole("combobox", { name: "Fast model high" }));
   expect(screen.getByRole("radio", { name: "high" })).toBeChecked();
-  await user.click(
-    screen.getByRole("option", { name: "Reasoning model Codex" }),
-  );
+  await user.click(screen.getByRole("option", { name: "Reasoning model" }));
   await user.click(
     screen.getByRole("combobox", { name: "Reasoning model Default" }),
   );
@@ -817,9 +815,7 @@ test("blocks picker changes on a stale revision and discards local selections wh
   await user.click(
     screen.getByRole("combobox", { name: "Fast model Default" }),
   );
-  await user.click(
-    screen.getByRole("option", { name: "Reasoning model Codex" }),
-  );
+  await user.click(screen.getByRole("option", { name: "Reasoning model" }));
   await user.click(
     screen.getByRole("button", { name: "Workspace: workspace" }),
   );

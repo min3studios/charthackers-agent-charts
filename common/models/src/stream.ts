@@ -13,6 +13,7 @@ import {
   ProviderNativeOutput,
   PROVIDER_DELEGATE_START_STEP_KIND,
   PROVIDER_DELEGATE_FINISH_STEP_KIND,
+  PROVIDER_RETRACT_KIND,
   type ProviderMetadata,
   type ProviderToolResult,
 } from "./provider-protocol";
@@ -105,6 +106,12 @@ export function conformProviderStream<ApplicationOutput = unknown>(
         assertTrue(
           finishDelegate === undefined,
           "Delegate step payload requires a scoped finish marker",
+        );
+        // Retractions pass through with their parsed payload for the processor.
+        assertTrue(
+          (openchart.retract !== undefined) ===
+            (part.type === "custom" && part.kind === PROVIDER_RETRACT_KIND),
+          "Retraction payload requires a retract marker and vice versa",
         );
 
         if (part.type === "tool-result") {

@@ -10,9 +10,22 @@ import {
   SidebarMenuButton,
   useSidebar,
 } from "@openchart/app/components/ui/sidebar";
+import { ACCOUNTS_ENABLED } from "./accounts-enabled";
 
-/** Links to Profile once Clerk has a user; until then "Sign in" opens Clerk's modal. `actions` follow the name at the row's right edge while the name truncates. @example <AccountButton actions={<UpdateButton />} /> */
+/** Links to Profile once Clerk has a user; until then "Sign in" opens Clerk's modal. `actions` follow the name at the row's right edge while the name truncates. With accounts disabled, the row keeps only `actions`, right-aligned. @example <AccountButton actions={<UpdateButton />} /> */
 export function AccountButton({ actions }: { actions?: ReactNode }) {
+  if (!ACCOUNTS_ENABLED)
+    return (
+      <SidebarMenu>
+        <SidebarMenuItem className="flex items-center justify-end gap-0.5">
+          {actions}
+        </SidebarMenuItem>
+      </SidebarMenu>
+    );
+  return <AccountRow actions={actions} />;
+}
+
+function AccountRow({ actions }: { actions?: ReactNode }) {
   const clerk = useClerk();
   const { user } = useUser();
   const { setOpenMobile } = useSidebar();
