@@ -243,19 +243,28 @@ Each provider maps a tier to one flat, ordered array of native aliases/versions.
 Discovery establishes availability; this table never manufactures available models.
 
 Product prompts, schedules, defaults, and profile selections accept only
-`codex`, `claude-code`, `antigravity` or `grok` plus `tier1` through `tier5`. `AgentPromptModel` derives
-these literal fields from the shared `MODEL_PROVIDER_IDS` and `MODEL_TIER_IDS`.
-Unknown providers and native model IDs fail boundary parsing before admission.
-The provider registry uses the same native provider list by default.
+`codex`, `claude-code`, `antigravity` or `grok`, plus either `tier1` through
+`tier5` or a non-empty exact native model ID. `AgentPromptModel` derives the
+provider and tier literals from the shared `MODEL_PROVIDER_IDS` and
+`MODEL_TIER_IDS`. Unknown providers fail boundary parsing before admission; a
+native ID that is no longer discovered fails at execution with `ModelNotFound`
+and never falls back to a tier. The provider registry uses the same native
+provider list by default.
 
-The `models.list` endpoint exposes only supported provider/tier choices. Each
-choice retains the resolved model's native name and metadata, with its logical
-tier as the selection ID. Frontend menus show tiers actually present in discovery;
+The `models.list` endpoint exposes supported providers only. Each provider lists
+its tier choices first, retaining the resolved model's native name and metadata
+with the logical tier as the selection ID. Every discovered model follows
+under its exact native ID, so a saved native selection keeps resolving even
+when that model starts winning a tier. Current winners carry `tierWinner` and
+are left out of menus, since the tier choice already represents them. Frontend menus show tiers actually present in discovery;
 saved higher-tier selections may display a provider-local downward fallback.
-Unavailable selections stay unresolved. No separate display name is persisted.
+The remaining native models appear in a collapsed "More models" section, which
+leaves out models the native CLI marks `hidden` (Codex `model/list`). The section
+opens automatically when the current selection is one of them. Unavailable
+selections stay unresolved. No separate display name is persisted.
 
-Provider-level `getModel` still accepts exact native IDs for resolved execution
-and internal SDK use. Native discovery metadata and historical execution facts
+Provider-level `getModel` accepts exact native IDs for these selections, resolved
+execution and internal SDK use. Native discovery metadata and historical execution facts
 retain actual SDK identities. Tightening product inputs does not rewrite history
 or convert existing explicit selections; unsupported authored inputs must be
 reselected using a supported provider and tier.

@@ -208,6 +208,9 @@ describe("logical model tiers", () => {
       TIER3,
       TIER2,
       TIER1,
+      // Natives follow by exact ID so saved selections resolve.
+      "gpt-6-astra",
+      "gpt-5.6-luna",
     ]);
     expect(choices[0]?.name).toBe("gpt-6-astra");
     expect(choices[1]?.name).toBe("gpt-6-astra");
@@ -215,16 +218,38 @@ describe("logical model tiers", () => {
     expect(choices[0]?.providerID).toBe(CODEX);
   });
 
-  it("omits unsupported providers and unclassified native models from prompt choices", () => {
+  it("omits unsupported providers from prompt choices", () => {
     expect(modelChoices({ id: "typo", name: "Unknown", models: [] })).toEqual(
       [],
     );
-    expect(
+  });
+
+  it("lists every native model by exact ID after the tiers, flagging tier winners", () => {
+    const choices =
       modelChoices({
         id: CODEX,
         name: "Codex",
-        models: [model("future-model", CODEX)],
-      })[0]?.models,
-    ).toEqual([]);
+        models: classifyModels(codexTiers, [
+          model("gpt-6-astra", CODEX),
+          model("gpt-6-sol", CODEX),
+          model("future-model", CODEX),
+          { ...model("internal-model", CODEX), hidden: true },
+        ]),
+      })[0]?.models ?? [];
+    const ids = choices.map(({ id }) => id);
+    // gpt-6-astra wins tier 4 (and tier 5 falls back to it); gpt-6-sol wins tier 3.
+    expect(ids.slice(0, 3)).toEqual([TIER5, TIER4, TIER3]);
+    expect(ids.slice(3)).toEqual([
+      "gpt-6-astra",
+      "gpt-6-sol",
+      "future-model",
+      "internal-model",
+    ]);
+    // Winners stay resolvable by native ID but are marked for menus to skip.
+    expect(
+      choices.filter((choice) => "tierWinner" in choice).map(({ id }) => id),
+    ).toEqual(["gpt-6-astra", "gpt-6-sol"]);
+    // Hidden models stay listed; menus decide whether to show them.
+    expect(choices.at(-1)).toMatchObject({ hidden: true, providerID: CODEX });
   });
 });

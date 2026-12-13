@@ -92,6 +92,7 @@ function enrichModel(
     providerID: CODEX,
     id: native.model,
     name: native.displayName,
+    ...(native.hidden ? { hidden: true } : {}),
     availableVariants: efforts,
     capabilities: {
       temperature: catalog?.temperature,

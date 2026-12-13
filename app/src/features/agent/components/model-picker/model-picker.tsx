@@ -1,6 +1,6 @@
 // Purpose: Supply OpenChart model choices to the assistant-ui model selector.
-import { Loader2Icon } from "lucide-react";
-import type { ComponentProps } from "react";
+import { ChevronRightIcon, Loader2Icon } from "lucide-react";
+import { useState, type ComponentProps } from "react";
 import { Button } from "@openchart/app/components/ui/button";
 import { useAgentContext } from "@openchart/app/lib/agent/provider";
 import { nativeProviderBrand } from "@openchart/app/lib/agent/native-provider-brands";
@@ -14,7 +14,11 @@ import {
   ModelSelectorItem,
   ModelSelectorEffort,
 } from "@openchart/app/components/ui/model-selector/model-selector";
-import { isModelMenuOption } from "@openchart/app/lib/agent/model-selection";
+import {
+  isModelMenuOption,
+  isMoreModelOption,
+} from "@openchart/app/lib/agent/model-selection";
+import { cn } from "@openchart/app/utils/cn";
 import type {
   ModelSelection,
   AgentClient,
@@ -93,9 +97,14 @@ export function ModelPicker({
       // Model IDs are unique within a provider, not across the whole catalog.
       id: JSON.stringify([provider.id, entry.id]),
       name: entry.name || entry.id,
-      description: provider.name,
+      // Native names can repeat (e.g. a 1M-context variant), so extra models show their ID.
+      description:
+        isMoreModelOption(entry) && entry.name && entry.name !== entry.id
+          ? `${provider.name} · ${entry.id}`
+          : provider.name,
       icon: Logo ? <Logo /> : undefined,
       visible: isModelMenuOption(entry),
+      more: isMoreModelOption(entry),
       selection: { providerID: provider.id, modelID: entry.id },
       efforts: entry.availableVariants?.length
         ? [
@@ -108,6 +117,14 @@ export function ModelPicker({
         : undefined,
     }));
   });
+  const more = models.filter((entry) => entry.more);
+  const selectedIsMore = more.some(
+    (entry) =>
+      model && entry.id === JSON.stringify([model.providerID, model.modelID]),
+  );
+  // Opens by default when the current choice lives in it; the toggle always wins.
+  const [showMore, setShowMore] = useState<boolean>();
+  const moreOpen = showMore ?? selectedIsMore;
   return (
     <ModelSelectorRoot
       models={models}
@@ -154,6 +171,31 @@ export function ModelPicker({
                 <ModelSelectorItem key={entry.id} model={entry} />
               ))}
           </ModelSelectorGroup>
+          {more.length > 0 ? (
+            <>
+              <button
+                type="button"
+                aria-expanded={moreOpen}
+                onClick={() => setShowMore(!moreOpen)}
+                className="flex w-full items-center gap-1.5 rounded-sm px-2 py-1.5 text-left text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ChevronRightIcon
+                  className={cn(
+                    "size-3.5 transition-transform motion-reduce:transition-none",
+                    moreOpen && "rotate-90",
+                  )}
+                />
+                More models ({more.length})
+              </button>
+              {moreOpen ? (
+                <ModelSelectorGroup>
+                  {more.map((entry) => (
+                    <ModelSelectorItem key={entry.id} model={entry} />
+                  ))}
+                </ModelSelectorGroup>
+              ) : null}
+            </>
+          ) : null}
         </ModelSelectorList>
         <ModelSelectorEffort />
       </ModelSelectorContent>

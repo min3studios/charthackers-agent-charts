@@ -5,7 +5,10 @@ import { useOutletContext } from "react-router";
 import type { AppRouteContext } from "@openchart/app/app/route-context";
 import type { AppConfig } from "@openchart/app/lib/config/config";
 import { useAgentContext } from "@openchart/app/lib/agent/provider";
-import { isModelMenuOption } from "@openchart/app/lib/agent/model-selection";
+import {
+  isModelMenuOption,
+  isMoreModelOption,
+} from "@openchart/app/lib/agent/model-selection";
 import { Card, CardItem } from "@openchart/app/components/ui/settings/card";
 import { DropdownControl } from "@openchart/app/components/ui/settings/dropdown-control";
 import { useConfig } from "@openchart/app/hooks/use-config";
@@ -55,6 +58,10 @@ export default function ModelSettings() {
     ...choices.filter(isModelMenuOption).map((model) => ({
       value: JSON.stringify([model.providerID, model.id]),
       name: `${model.providerID} / ${model.name}`,
+    })),
+    ...choices.filter(isMoreModelOption).map((model) => ({
+      value: JSON.stringify([model.providerID, model.id]),
+      name: `${model.providerID} / ${model.name} (${model.id})`,
     })),
   ];
   return (
