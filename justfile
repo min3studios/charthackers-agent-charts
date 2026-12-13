@@ -3,9 +3,8 @@
 default: check
 
 # Install OpenChart dependencies and update its lockfile.
-install *flags: bun-version tea-install
+install *flags: bun-version tea-install && install-check
     bun install {{flags}}
-    @just install-check
 
 # Refuse Bun releases older than package.json's packageManager pin. Older Bun
 # copies vendor/tea with its own node_modules, loading a second apache-arrow
@@ -17,7 +16,7 @@ bun-version:
     actual="$(bun --version)"
     if [ "$(printf '%s\n%s\n' "$expected" "$actual" | sort -V | head -n1)" != "$expected" ]; then
       echo "Bun $actual is older than the pinned Bun $expected." >&2
-      echo "Run 'bun upgrade', or install once with: npx bun@$expected install --frozen-lockfile" >&2
+      echo "Run 'bun upgrade', then 'just install' again." >&2
       exit 1
     fi
 
@@ -27,10 +26,9 @@ install-check:
     set -euo pipefail
     if [ -d server/node_modules/tea/node_modules ]; then
       echo "server/node_modules/tea contains its own node_modules, so Tea would load a second apache-arrow." >&2
-      echo "Reinstall with the pinned Bun: rm -rf server/node_modules/tea && just install --frozen-lockfile" >&2
+      echo "Reinstall with the pinned Bun: rm -rf node_modules/.bun/tea@* server/node_modules/tea && just install --frozen-lockfile" >&2
       exit 1
     fi
-
 
 # Build the vendored package before Bun copies its public JS/declarations.
 tea-install:
