@@ -401,7 +401,7 @@ Brotli-compressed at `<executable>.br` for their postinstall script; the pin's
 `compression: "brotli"` makes installation decompress it, within a size limit,
 before the version check. Hosts are only artifact sources: no npm
 executable, global installation or native updater runs.
-Claude Agent SDK 0.3.284 is paired with Claude Code 2.1.284; Codex is 0.159.0 and
+Claude Agent SDK 0.3.346 is paired with Claude Code 2.1.346; Codex is 0.177.4 and
 includes its app-server subcommand and companion resources. Desktop staging omits
 SDK optional native packages, keeping the initial app lightweight.
 
@@ -511,14 +511,14 @@ request-scoped permission callbacks remain explicit OpenChart options.
 
 Standalone adapter calls with omitted `permissionMode` defer to Claude Code's
 `permissions.defaultMode`; OpenChart inference always supplies its saved mode.
-The pinned Agent SDK 0.3.284 otherwise injects `--permission-mode default`, which
-overrides filesystem settings ([upstream issue #230](https://github.com/anthropics/claude-agent-sdk-typescript/issues/230)).
-`providers/claude-code/adapter/native-query.ts` enables its runtime `resolvePermissionModeInCli`
-switch for discovery and inference. This switch is absent from the SDK's public
-types; real SDK process-argument tests guard the bridge and explicit mode
-overrides. Remove the bridge when an installed SDK defaults to native resolution
-or exposes a public equivalent. OpenChart overrides permission and sandbox mode
-per request while retaining unrelated native configuration and authentication.
+Since Agent SDK 0.3.346 an omitted `permissionMode` adds no `--permission-mode`
+flag, so Claude Code applies its own `permissions.defaultMode`. Earlier releases
+injected `--permission-mode default`, overriding filesystem settings
+([upstream issue #230](https://github.com/anthropics/claude-agent-sdk-typescript/issues/230)),
+unless a private runtime switch was set. `providers/claude-code/adapter/native-query.ts`
+remains the single query entry point; its test checks the real SDK's process
+arguments for both omitted and explicit modes. OpenChart overrides permission and
+sandbox mode per request while retaining unrelated native configuration and authentication.
 
 Claude uses only its managed executable. Its SDK receives the explicit path for both
 discovery and inference; the SDK's bundled/PATH fallback is never selected by OpenChart.

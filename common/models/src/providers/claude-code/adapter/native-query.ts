@@ -1,4 +1,4 @@
-// Purpose: Preserves native permission-mode inheritance at the SDK query boundary.
+// Purpose: The adapter's single Claude Agent SDK query boundary, preserving native permission-mode inheritance.
 import { query } from "@anthropic-ai/claude-agent-sdk";
 
 /**
@@ -12,11 +12,11 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 export function nativeQuery(
   request: Parameters<typeof query>[0],
 ): ReturnType<typeof query> {
-  // SDK 0.3.280 otherwise injects --permission-mode default, overriding
-  // permissions.defaultMode. Its CLI-resolution switch exists at runtime but
-  // is absent from the public declarations. Keep this version-specific bridge
-  // here; request.test.ts verifies real SDK argv so upgrades cannot drop it silently.
-  // https://github.com/anthropics/claude-agent-sdk-typescript/issues/230
-  const options = { ...request.options, resolvePermissionModeInCli: true };
-  return query({ ...request, options });
+  // Since SDK 0.3.346 an omitted permissionMode adds no --permission-mode flag,
+  // so Claude Code applies its own permissions.defaultMode. Earlier releases
+  // injected "default" unless a private runtime switch was set
+  // (https://github.com/anthropics/claude-agent-sdk-typescript/issues/230).
+  // native-query.test.ts checks the real SDK's process arguments so a future
+  // upgrade cannot reintroduce the override silently.
+  return query(request);
 }

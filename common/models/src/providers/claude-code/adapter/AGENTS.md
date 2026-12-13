@@ -8,8 +8,9 @@ has fewer layers than Codex. One file per concern:
 
 - `environment.ts`: the allowlisted subprocess environment; the SDK replaces
   the environment instead of merging it.
-- `native-query.ts`: the `query()` bridge that lets the CLI resolve the
-  permission mode (SDK issue #230). Remove when the SDK defaults to it.
+- `native-query.ts`: the single `query()` entry point. An omitted permission mode
+  is resolved by the CLI (SDK issue #230, fixed by 0.3.346); its test checks the
+  real SDK's process arguments.
 - `history.ts`: prompt to appended system prompt, replayed transcript, and the
   final user message. OpenChart history is authoritative; fresh sessions
   receive the transcript as text because the SDK accepts only user input.

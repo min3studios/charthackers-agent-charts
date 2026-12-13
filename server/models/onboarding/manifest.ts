@@ -34,100 +34,100 @@ export type RuntimeManifest<Id extends string> = Readonly<
 export const PROVIDER_MANIFEST: RuntimeManifest<NativeProviderID> = {
   codex: {
     "darwin-arm64": {
-      version: "0.159.0",
-      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.159.0-darwin-arm64.tgz",
+      version: "0.177.4",
+      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.177.4-darwin-arm64.tgz",
       integrity:
-        "sha512-D1x+5n2y0TE43ERJs3CbBDRPLQl968hpqsInOwYNhfnTOTT53McpfFa6+VfPWwmPi0zW0aJ0C97K+6MhNHYe6A==",
+        "sha512-3oTLmYi96o82dAFaxdxj0k1csY1Jw4if54aIrYUB1rE5UWNPv/mLzCQW9R4HjsVkuAOn4PUltYc41IJMDBh/9Q==",
       layout: "npm",
       executable: "vendor/aarch64-apple-darwin/bin/codex",
     },
     "darwin-x64": {
-      version: "0.159.0",
-      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.159.0-darwin-x64.tgz",
+      version: "0.177.4",
+      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.177.4-darwin-x64.tgz",
       integrity:
-        "sha512-uNsvmDAYH2H7/uJi3NYtn0d+bpMHgovZyZwm62Q8q/cdd1rp5oEbk2Axe5pbyiWFwSpjdT6fbuY8gTdX2i7zjg==",
+        "sha512-bOV0V5q7fUYrZngA2WTbhifGigA1OR4ihub5oBkiokG8uBtoeBoZm7cg4icYQPhqpcB/tuR2doKMa9xZKSFpuQ==",
       layout: "npm",
       executable: "vendor/x86_64-apple-darwin/bin/codex",
     },
     "linux-arm64": {
-      version: "0.159.0",
-      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.159.0-linux-arm64.tgz",
+      version: "0.177.4",
+      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.177.4-linux-arm64.tgz",
       integrity:
-        "sha512-cm7ihiXIZILGQPWgak3ApOcRZ6beupDNPHVAJ9CyHxZSQPsTy6CSYg1GYLVe2DlRUQYprnXHZceOgheXo0PvHA==",
+        "sha512-vjnkpPe0ZsQRgJSin3gjQ7pxkwXwjNKl6JCVna1aATurelz76ezktRGvjhkZY+T8GK/bGsjFiBgVAtOXt1nM1Q==",
       layout: "npm",
       executable: "vendor/aarch64-unknown-linux-musl/bin/codex",
     },
     "linux-x64": {
-      version: "0.159.0",
-      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.159.0-linux-x64.tgz",
+      version: "0.177.4",
+      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.177.4-linux-x64.tgz",
       integrity:
-        "sha512-7ks+EeQjX33wfJXbggseyF0CJRFVgzDHA6BzC7mJjFsJKmdAuOFWMFeMeZe8vL/G6xEpL29wOdwR85sK49F0iA==",
+        "sha512-DRvCCqRt4krDATyxcEYVHHniCshGkSlDOAyZXp0APe1y9F3ZFlDnNKZSnGVtQVUPhjR/h5t4GeT8jCp/kUnfFw==",
       layout: "npm",
       executable: "vendor/x86_64-unknown-linux-musl/bin/codex",
     },
     "win32-arm64": {
-      version: "0.159.0",
-      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.159.0-win32-arm64.tgz",
+      version: "0.177.4",
+      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.177.4-win32-arm64.tgz",
       integrity:
-        "sha512-o4oHXi4IONlLyMRHOIxXTPG1OdbD7Pxmqd2AcYRWHXP1YjrdqdEQozqQLU05rdYGcfrwBwcBqPpGO9LLVHd0fg==",
+        "sha512-c4edkyME8PO+dq1lz5W9KsEqjcnGG3YpOS/lHKqgw0G9N9YMiRkAxHGlXVcA8xpVyl1rO3hYeLrN4vDWHNdAhg==",
       layout: "npm",
       executable: "vendor/aarch64-pc-windows-msvc/bin/codex.exe",
     },
     "win32-x64": {
-      version: "0.159.0",
-      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.159.0-win32-x64.tgz",
+      version: "0.177.4",
+      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.177.4-win32-x64.tgz",
       integrity:
-        "sha512-Fp+TghoUzxOguHj/WAxOIZCIJpTOb4pB9p90tf6+g2PSTWSCvqpawwxPmDuCMxKs8Sn1gO5zP621PoCkBt5cuQ==",
+        "sha512-DYswDG//5F6E1/a5g16ymZV5lx5/zdhiY0tIMGqj2mYOD2/LO3/ymubqjP/HFdMfYv3Lx30mYrz8Fx/YscL+dg==",
       layout: "npm",
       executable: "vendor/x86_64-pc-windows-msvc/bin/codex.exe",
     },
   },
   "claude-code": {
     "darwin-arm64": {
-      version: "2.1.284",
-      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-darwin-arm64/-/claude-agent-sdk-darwin-arm64-0.3.284.tgz",
+      version: "2.1.346",
+      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-darwin-arm64/-/claude-agent-sdk-darwin-arm64-0.3.346.tgz",
       integrity:
-        "sha512-gKY9MUjY83398uCiPLHsd87kyzu7agIM7ApqWpJkpSINep6hxx4rNoR8bUbNWg49Aoe/PW/DJkQByAQuNzR9rg==",
+        "sha512-dgpZvJPNB1QwztBSXsibH6nCFCc/XqT5+VI+GFxXle87+dU3HsWCSfA4aRPDkZnNxNBP1JQgnYJPfcNAjhmxLA==",
       layout: "npm",
       executable: "claude",
     },
     "darwin-x64": {
-      version: "2.1.284",
-      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-darwin-x64/-/claude-agent-sdk-darwin-x64-0.3.284.tgz",
+      version: "2.1.346",
+      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-darwin-x64/-/claude-agent-sdk-darwin-x64-0.3.346.tgz",
       integrity:
-        "sha512-P+q6Z7sKeYz99uE7RJc4au1IK+4SiWe69pyHY3QXMnjZq8hSFU/5Mo8iSurLk9jRlihsMltV1rLA5naouYyCAQ==",
+        "sha512-0lTc7hpaeb0kZxQJb/TkLx3FBwwwPYZsPsKpGbDgGtZDB2nAt2Eae/+EFnv8E8GD48sCpermub6QVqlB1qisvA==",
       layout: "npm",
       executable: "claude",
     },
     "linux-arm64": {
-      version: "2.1.284",
-      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-arm64/-/claude-agent-sdk-linux-arm64-0.3.284.tgz",
+      version: "2.1.346",
+      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-arm64/-/claude-agent-sdk-linux-arm64-0.3.346.tgz",
       integrity:
-        "sha512-LDpuYDaz+pCdG29iy1pw4P1D2YVtpZOb4rWOPxxSpg2fFyUeQ5WrfnuszOxhDWpNh1k1ekDiKm3A9OzGcrkdtA==",
+        "sha512-KSK8+Ca6nPWW7FzmM49Q/G7xr62HOdz/cNZXQldhx0+xzOPx++mGGJpBOJo7dGQmWTbhJIcLb8t6SyUudqV2vg==",
       layout: "npm",
       executable: "claude",
     },
     "linux-x64": {
-      version: "2.1.284",
-      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-x64/-/claude-agent-sdk-linux-x64-0.3.284.tgz",
+      version: "2.1.346",
+      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-x64/-/claude-agent-sdk-linux-x64-0.3.346.tgz",
       integrity:
-        "sha512-yGytBCCwJvWeg1FzFpgnLM9BOM2vKVExtv6pMJHMtF82J5yhKHcxodRaYlQVd/HzJJ2nruKb9EnrhRBZ//4yRw==",
+        "sha512-Ow0f4RksQnKRG1zPh9nevFpmY+fn8Z+VOaHAy6z7AB8TZF7qb0UVSaxrrpBnPcJHdigYEXNr9Q71RRjDQWZ86w==",
       layout: "npm",
       executable: "claude",
     },
     "win32-arm64": {
-      version: "2.1.284",
-      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-win32-arm64/-/claude-agent-sdk-win32-arm64-0.3.284.tgz",
+      version: "2.1.346",
+      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-win32-arm64/-/claude-agent-sdk-win32-arm64-0.3.346.tgz",
       integrity:
-        "sha512-zOXkdPHhElyxyFJ6eY5R+YGUswqBDZ+ZHNaRmQGJ28RkQYgwG5imNy/nfFR+/CPGlMnH9ZzbGc2rKYApm1K4Tg==",
+        "sha512-5tNmIIIiF8WrBMXt4t6VZG4iR/XuQ4aSnpARX+knObQ1bw/7bZsaIl5vtiiyS3HutuAHvLWwk5Rj/Kv6DEDL8g==",
       layout: "npm",
       executable: "claude.exe",
     },
     "win32-x64": {
-      version: "2.1.284",
-      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-win32-x64/-/claude-agent-sdk-win32-x64-0.3.284.tgz",
+      version: "2.1.346",
+      url: "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-win32-x64/-/claude-agent-sdk-win32-x64-0.3.346.tgz",
       integrity:
-        "sha512-VGaFRDCOPloj5IjvJTyy5JsSl9sE2HR3W+A6f/cjgh23/7Y5vK7/ka+1JQD+AkoGO9tbHqP2O6god3IBrLvOaw==",
+        "sha512-tYSWg3jXclYsZMFszL03jt7MqnF4wRnu4tdqLoeAfJ7x+zLMZbR8QHkbU2I61vppWgAFRnDCb9O989C+zb8paQ==",
       layout: "npm",
       executable: "claude.exe",
     },
