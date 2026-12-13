@@ -10,6 +10,15 @@ import viteTsconfigPaths from "vite-tsconfig-paths";
 import { widgetTypes } from "./tooling/widget-types";
 import { workflowTypes } from "./tooling/workflow-types";
 
+// Tests assert formatted numbers and dates, and `Intl` without an explicit
+// locale follows the process locale. Pin it before Vitest forks its workers
+// (they inherit this environment) so results match CI on every machine.
+// The app itself still formats with each user's own locale.
+if (process.env.VITEST) {
+  process.env.LC_ALL = "en_US.UTF-8";
+  process.env.LANG = "en_US.UTF-8";
+}
+
 export default defineConfig({
   base: "./",
   envPrefix: "VITE_APP_",
