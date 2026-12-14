@@ -22,6 +22,8 @@ import {
   RestrictedLocation,
   type Market,
   type OHLCV,
+  type OrderBook,
+  type Trade,
 } from "ccxt";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -53,6 +55,16 @@ import {
   selectMarkets,
 } from "./datasets/markets";
 import { ccxtBarsFeed } from "./feed/bars";
+import { ccxtTradesSource } from "./feed/orderflow";
+import {
+  selectTrades,
+  streamTrades,
+} from "@openchart/server/data/providers/ccxt/datasets/trades";
+import {
+  selectBook,
+  streamBook,
+} from "@openchart/server/data/providers/ccxt/datasets/orderbook";
+import { ccxtTrades } from "@openchart/server/data/providers/ccxt/datasets/definitions";
 import { marketListing } from "./feed/symbology";
 
 const minute = 60_000;
@@ -98,6 +110,12 @@ interface Fake extends CcxtExchange {
   /** watchOHLCV calls, and unWatchOHLCV calls by symbol. */
   watches: number;
   unwatched: string[];
+  /** fetchTrades calls. */
+  readonly tradeCalls: { since?: number; limit?: number }[];
+  /** Resolve the next pending watchTrades call. */
+  pushTrades(trades: Trade[]): void;
+  /** Resolve the next pending watchOrderBook call. */
+  pushBook(book: OrderBook): void;
 }
 
 function fake(
@@ -111,6 +129,9 @@ function fake(
     readonly timeframes?: Readonly<Record<string, string>>;
     readonly loadMarkets?: () => Promise<Readonly<Record<string, Market>>>;
     readonly fetchOHLCV?: () => Promise<OHLCV[]>;
+    readonly trades?: readonly Trade[];
+    readonly ignoreTradesSince?: boolean;
+    readonly book?: OrderBook;
   } = {},
 ): Fake {
   const markets = Object.fromEntries(
@@ -119,9 +140,22 @@ function fake(
   const candles = options.candles ?? [];
   const waiting: ((candles: OHLCV[]) => void)[] = [];
   const queued: OHLCV[][] = [];
+  const trades = options.trades ?? [];
+  const tradeWaiting: ((trades: Trade[]) => void)[] = [];
+  const tradeQueued: Trade[][] = [];
+  const bookWaiting: ((book: OrderBook) => void)[] = [];
+  // Like CCXT's maintained book: a later watch call gets the newest unread book.
+  let bookPending: OrderBook | undefined;
   const self: Fake = {
     id,
-    has: { fetchOHLCV: true, watchOHLCV: options.watch ?? true },
+    has: {
+      fetchOHLCV: true,
+      watchOHLCV: options.watch ?? true,
+      fetchTrades: true,
+      watchTrades: true,
+      fetchOrderBook: true,
+      watchOrderBook: true,
+    },
     timeframes: options.timeframes ?? { "1m": "1m", "1h": "1h", "1M": "1M" },
     features: { spot: { fetchOHLCV: { limit: 1000 } } },
     calls: [],
@@ -164,6 +198,50 @@ function fake(
       const resolve = waiting.shift();
       if (resolve) resolve(candles);
       else queued.push(candles);
+    },
+    tradeCalls: [],
+    fetchTrades: (_symbol, since, limit = 500) => {
+      self.tradeCalls.push({ since, limit });
+      return Promise.resolve(
+        since === undefined || options.ignoreTradesSince
+          ? trades.slice(-limit)
+          : trades.filter((t) => t.timestamp! >= since).slice(0, limit),
+      );
+    },
+    watchTrades: () =>
+      new Promise((resolve) => {
+        const next = tradeQueued.shift();
+        if (next) resolve(next);
+        else tradeWaiting.push(resolve);
+      }),
+    unWatchTrades: (symbol) => {
+      self.unwatched.push(symbol);
+      return Promise.resolve();
+    },
+    pushTrades: (batch) => {
+      const resolve = tradeWaiting.shift();
+      if (resolve) resolve(batch);
+      else tradeQueued.push(batch);
+    },
+    fetchOrderBook: () =>
+      options.book
+        ? Promise.resolve(options.book)
+        : Promise.reject(new NetworkError("no book")),
+    watchOrderBook: () =>
+      new Promise((resolve) => {
+        if (bookPending) {
+          resolve(bookPending);
+          bookPending = undefined;
+        } else bookWaiting.push(resolve);
+      }),
+    unWatchOrderBook: (symbol) => {
+      self.unwatched.push(symbol);
+      return Promise.resolve();
+    },
+    pushBook: (book) => {
+      const waiting = bookWaiting.splice(0);
+      if (waiting.length === 0) bookPending = book;
+      for (const resolve of waiting) resolve(book);
     },
     close: () => {
       self.closed = true;
@@ -851,6 +929,194 @@ describe("CCXT live bars", () => {
       _tag: "Dataset.StreamInterrupted",
       kind: "disconnected",
     });
+  });
+});
+
+describe("CCXT order flow", () => {
+  const second = 1000;
+  const trade = (time: number, id: string, side = "buy", amount = 1): Trade =>
+    ({ timestamp: time, id, side, amount, price: 100 }) as unknown as Trade;
+  // Two trades per second, so page edges split trades sharing a millisecond.
+  const tape = Array.from({ length: 3000 }, (_, i) =>
+    trade(
+      1_000_000 + Math.floor(i / 2) * second,
+      `t${i}`,
+      i % 3 ? "buy" : "sell",
+    ),
+  );
+  const query = { exchange: "kraken", symbol: "BTC/USDT" };
+  const ids = (frame: { column(name: "id"): readonly (string | null)[] }) =>
+    frame.column("id");
+
+  it("reads recent trades back in whole windows, unbroken up to the newest", async () => {
+    const exchange = fake("kraken", { trades: tape });
+    const frame = await withExchanges([exchange], (pool) =>
+      selectTrades(pool, { ...query, time: {}, count: 1600 }, {}),
+    );
+    // The newest 1600 trades, oldest first, each exactly once.
+    expect(ids(frame)).toEqual(tape.slice(-1600).map((t) => t.id));
+    expect(exchange.tradeCalls[0]).toEqual({ since: undefined, limit: 500 });
+  });
+
+  it("stops reaching back when an exchange ignores since, and at the page budget", async () => {
+    const ignoring = fake("kraken", { trades: tape, ignoreTradesSince: true });
+    const recent = await withExchanges([ignoring], (pool) =>
+      selectTrades(pool, { ...query, time: {}, count: 3000 }, {}),
+    );
+    // Only the newest page: older windows return nothing older.
+    expect(ids(recent)).toEqual(tape.slice(-500).map((t) => t.id));
+    const budgeted = fake("kraken", { trades: tape });
+    const limited = await withExchanges([budgeted], (pool) =>
+      selectTrades(
+        pool,
+        { ...query, time: {}, count: 3000 },
+        {
+          tradesHistoryPages: 2,
+        },
+      ),
+    );
+    expect(budgeted.tradeCalls).toHaveLength(2);
+    // Still unbroken: whatever it returns ends at the newest trade.
+    expect(ids(limited).at(-1)).toBe(tape.at(-1)!.id);
+    const all = ids(limited);
+    expect(all).toEqual(tape.slice(-all.length).map((t) => t.id));
+  });
+
+  it("delivers live trades once, across a reconnect backfill", async () => {
+    const exchange = fake("kraken", { trades: tape.slice(0, 4) });
+    const watch = exchange.watchTrades.bind(exchange);
+    let drops = 1;
+    let reads = 0;
+    exchange.watchTrades = (symbol) => {
+      reads += 1;
+      if (reads === 2 && drops-- > 0)
+        return Promise.reject(new NetworkError("closed"));
+      return watch(symbol);
+    };
+    const data = await withExchanges(
+      [exchange],
+      (pool) =>
+        Effect.gen(function* () {
+          const updates = yield* streamTrades(
+            pool,
+            query,
+            yield* Deferred.make<void>(),
+            {},
+          );
+          const pull = yield* frames(updates);
+          exchange.pushTrades(tape.slice(0, 2));
+          const first = yield* pull;
+          // The reconnect backfills t1 again (same millisecond as t0) and t2, t3.
+          exchange.pushTrades([tape[3]!, tape[4]!]);
+          return [first, yield* pull, yield* pull];
+        }),
+      { watchRetryMs: 1 },
+    );
+    expect(data.flatMap((frame) => ids(frame))).toEqual([
+      "t0",
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+    ]);
+    expect(exchange.tradeCalls.at(-1)).toEqual({
+      since: tape[1]!.timestamp,
+      limit: 500,
+    });
+  });
+
+  it("samples a live book: the newest one per period, best levels first", async () => {
+    const book = (bid: number): OrderBook =>
+      ({
+        bids: [
+          [bid, 1],
+          [bid - 1, 2],
+          [bid - 2, 3],
+        ],
+        asks: [
+          [bid + 1, 1],
+          [bid + 2, 2],
+        ],
+        timestamp: 5,
+      }) as unknown as OrderBook;
+    const exchange = fake("kraken", { book: book(99) });
+    const [snapshot, live] = await withExchanges([exchange], (pool) =>
+      Effect.gen(function* () {
+        const [first] = yield* selectBook(pool, {
+          ...query,
+          depth: 2,
+          count: 1,
+        });
+        const books = yield* streamBook(
+          pool,
+          { ...query, depth: 2 },
+          yield* Deferred.make<void>(),
+          { bookIntervalMs: 20 },
+        );
+        const pull = yield* frames(books);
+        yield* Effect.promise(() => new Promise((r) => setTimeout(r, 5)));
+        exchange.pushBook(book(100));
+        exchange.pushBook(book(101));
+        exchange.pushBook(book(102));
+        const sampled = yield* pull;
+        return [first!, sampled];
+      }),
+    );
+    expect(snapshot.bids).toEqual([
+      [99, 1],
+      [98, 2],
+    ]);
+    expect(live.bids[0]).toEqual([102, 1]);
+    expect(live.asks).toHaveLength(2);
+  });
+
+  it("passes on only trades newer than a live snapshot", async () => {
+    const frameOf = (rows: readonly Trade[], asOf = 0) =>
+      ccxtTrades.frame.create(
+        {
+          labels: {},
+          rows: rows.map((t) => ({
+            time: t.timestamp!,
+            price: t.price!,
+            amount: t.amount!,
+            side: t.side!,
+            id: t.id!,
+            asOf,
+          })),
+        },
+        { allowDuplicateTimes: true },
+      );
+    const dataset = {
+      select: () => Effect.succeed(frameOf(tape.slice(0, 4))),
+      stream: () =>
+        Effect.succeed(
+          Stream.fromIterable([
+            // t3 shares t2's second and is already in the snapshot; t4 is new.
+            frameOf([tape[2]!, tape[3]!, tape[4]!]),
+            frameOf([tape[1]!]),
+            frameOf([tape[5]!]),
+          ]),
+        ),
+    } as unknown as Dataset<typeof ccxtTrades>;
+    const source = ccxtTradesSource(dataset, ProviderId.make("ccxt"));
+    const [snapshot, updates] = await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const session = yield* source.observe({
+            provider: ProviderId.make("ccxt"),
+            listing: { symbol: "BTC/USD", venue: "kraken", currency: "USD" },
+            to: "now",
+          });
+          return [
+            session.snapshot,
+            yield* Stream.runCollect(session.updates!),
+          ] as const;
+        }),
+      ),
+    );
+    expect(ids(snapshot.data)).toEqual(["t0", "t1", "t2", "t3"]);
+    expect(updates.flatMap((frame) => ids(frame))).toEqual(["t4", "t5"]);
+    expect(snapshot.to).toBeGreaterThan(tape[3]!.timestamp!);
   });
 });
 

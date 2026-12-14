@@ -124,6 +124,7 @@ function setup(automatic = true) {
       search: vi.fn(),
     },
     series: { select: vi.fn() },
+    orderFlow: { trades: vi.fn(), book: vi.fn(), getCapabilities: vi.fn() },
     calendar: { getCalendar: vi.fn() },
   };
   const wrapper = ({ children }: { children: ReactNode }) => (

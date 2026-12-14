@@ -87,6 +87,25 @@ countBack, warmupBars: standardWarmupBars }`. `source` is inline text,
   charts use. `useTeaSource(source)` reads a source without running it. See
   `tea.md` for writing Tea.
 
+- `useOrderFlowCapabilities(listing)`: a query whose `data` is
+  `{ trades, orderBook }`, saying which order-flow data the listing serves.
+  Check it before showing trades or a book.
+- `useTrades(request, options)`: recent and live public trades. `request` is
+  `{ ...listing, to: "now", limit }` (limit at most 5000; a numeric `to`
+  reads history only). It returns `{ status, trades, coveredFrom, error, retry }`.
+  `trades` holds rows `{ time, price, amount, side, id }`, oldest first, where
+  `side` is the taker's (`"buy"` lifted an ask, `"sell"` hit a bid). The hook
+  keeps at most `options.keep` trades (default 20,000) and re-renders at most
+  every `options.throttleMs` (default 250). `coveredFrom` is where the data is
+  complete: exchanges keep little trade history, so live widgets build up
+  their picture from when they open. Pass `undefined` until a symbol is chosen.
+- `useOrderBook(request)`: the top of the order book. `request` is
+  `{ ...listing, depth, live }` (depth 1 to 100). It returns
+  `{ status, book, error, retry }`; `book` is `{ time, bids, asks }` with
+  levels `[price, amount]`, best first. Live books arrive a few times a second
+  at most. Exchanges keep no book history. Read `orderflow.md` before building
+  order-flow widgets.
+
 Hooks release their own subscriptions when the widget unmounts. Clean up only
 what your own effects create.
 

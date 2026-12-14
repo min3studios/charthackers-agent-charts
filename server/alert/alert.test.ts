@@ -164,6 +164,7 @@ function environment(events = Events.layer, failure = sourceFailure) {
               },
               calendar: calendarFeed(),
               series: seriesFeed(),
+              orderFlow: undefined!,
             }),
         }),
       ),

@@ -13,6 +13,7 @@ import { feedRouter } from "@openchart/server/feed/router";
 import { providersRouter } from "@openchart/server/data/providers/router";
 import { faviconRouter } from "@openchart/server/favicon/router";
 import { barsChannel } from "@openchart/server/feed/bar/hose-handler";
+import { orderFlowChannel } from "@openchart/server/feed/orderflow/hose-handler";
 import { indicatorsRouter } from "@openchart/server/indicators/router";
 import { teaRouter } from "@openchart/server/tea/router";
 import { teaChannel } from "@openchart/server/tea/hose-handler";
@@ -73,6 +74,9 @@ export type AppRouter = typeof router;
 export const hoseRouter = new HoseRouter<Context>()
   .route("bars.open", barsChannel)
   .route("bars.capabilities", barsChannel)
+  .route("orderflow.trades", orderFlowChannel)
+  .route("orderflow.book", orderFlowChannel)
+  .route("orderflow.capabilities", orderFlowChannel)
   .route("tea.open", teaChannel)
   .route("tea.lsp", teaLanguageServer);
 

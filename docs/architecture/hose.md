@@ -14,7 +14,10 @@ import { HoseRouter } from "@openchart/hose";
 
 export const hoseRouter = new HoseRouter<Context>()
   .route("bars.open", barsChannel)
-  .route("bars.capabilities", barsChannel);
+  .route("bars.capabilities", barsChannel)
+  .route("orderflow.trades", orderFlowChannel)
+  .route("orderflow.book", orderFlowChannel)
+  .route("orderflow.capabilities", orderFlowChannel);
 ```
 
 The Node host mounts it through a separate Node-only export:

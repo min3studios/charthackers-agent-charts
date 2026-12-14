@@ -95,6 +95,7 @@ function fixture(bars: Partial<IBarsFeedService> = {}) {
       },
       logos: { getLogo: () => Effect.die("Unexpected logos") },
       series: { select: () => Effect.die("Unexpected series") },
+      orderFlow: undefined!,
       calendar: { getCalendar: () => Effect.die("Unexpected calendar") },
     }),
   );

@@ -4,6 +4,11 @@ import type {
   BarsCapabilities,
   CalendarRequest,
   CalendarResult,
+  OrderBook,
+  OrderBookRequest,
+  OrderFlowCapabilities,
+  TradesMessage,
+  TradesRequest,
   SeriesRequest,
   SeriesSnapshot,
   SymbolSearchRequest,
@@ -66,12 +71,33 @@ export interface ISeriesFeed {
     options?: RequestOptions,
   ): Promise<SeriesSnapshot>;
 }
+/** Provider-routed trades and order books, independent of React. */
+export interface IOrderFlowFeed {
+  /**
+   * Subscribe to recent trades: one `snapshot` message, then, for `to: "now"`,
+   * `trades` messages holding only newer trades. Unsubscribe to cancel.
+   * @example const sub = feed.trades({provider, listing, to: "now", limit: 1000}).subscribe(apply);
+   */
+  trades(request: TradesRequest): Observable<TradesMessage>;
+  /**
+   * Subscribe to the top of the book: one book, then, for `live`, newer whole
+   * books a few times a second at most. Unsubscribe to cancel.
+   * @example const sub = feed.book({provider, listing, depth: 50, live: true}).subscribe(show);
+   */
+  book(request: OrderBookRequest): Observable<OrderBook>;
+  /** Which order-flow data the listing's source serves. @example await feed.getCapabilities({provider, listing}); */
+  getCapabilities(
+    request: ProviderListing,
+    options?: RequestOptions,
+  ): Promise<OrderFlowCapabilities>;
+}
 /** Stable access to current backend services; availability changes do not replace this client. */
 export interface FeedClient {
   readonly bars: IBarsFeed;
   readonly symbology: ISymbologyFeed;
   readonly calendar: ICalendarFeed;
   readonly series: ISeriesFeed;
+  readonly orderFlow: IOrderFlowFeed;
   /** Cancels this client's requests and channels; the shared application connection stays open. @example client.close(); */
   close(): void;
 }

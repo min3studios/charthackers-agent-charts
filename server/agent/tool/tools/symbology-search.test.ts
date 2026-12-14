@@ -47,6 +47,7 @@ function fixture(search: ISymbologyFeedService["search"]) {
       },
       logos: { getLogo: () => Effect.die("Unexpected logo access") },
       series: { select: () => Effect.die("Unexpected series access") },
+      orderFlow: undefined!,
       calendar: { getCalendar: () => Effect.die("Unexpected calendar access") },
     }),
   );

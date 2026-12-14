@@ -56,6 +56,8 @@ Feed-selection API and demo toggles have been removed.
   `symbology` owns its service, merged-search provisioner and router;
   its RPC path is `feed.symbology.search`.
   `calendar` owns its service contract, provider routing and `feed.calendar.get`.
+  `orderflow` owns trades and order-book sessions, provider routing and the
+  `orderflow.trades`, `orderflow.book` and `orderflow.capabilities` channels.
 - The Feed root owns whole-Feed service/layer/router composition, version
   coordination and shared events/errors. It contains no business implementation
   registry or combined provisioner. Bars has no unused tRPC router.

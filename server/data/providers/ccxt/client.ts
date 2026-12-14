@@ -1,7 +1,7 @@
 // Purpose: Own CCXT exchange instances, their lifetimes, saved markets and request limits.
 import { join } from "node:path";
 import { exchanges as restExchanges, pro } from "ccxt";
-import type { Market, OHLCV } from "ccxt";
+import type { Market, OHLCV, OrderBook, Trade } from "ccxt";
 import { Clock, Effect, Fiber, Schema, Semaphore, type Scope } from "effect";
 import { DatasetFailure, DatasetReasons } from "@openchart/server/data/dataset";
 import { ccxtError } from "./errors";
@@ -35,6 +35,14 @@ export interface CcxtExchange {
   ): Promise<OHLCV[]>;
   watchOHLCV(symbol: string, timeframe?: string): Promise<OHLCV[]>;
   unWatchOHLCV?(symbol: string, timeframe?: string): Promise<unknown>;
+  fetchTrades(symbol: string, since?: number, limit?: number): Promise<Trade[]>;
+  /** New public trades since the previous call on this subscription. */
+  watchTrades(symbol: string): Promise<Trade[]>;
+  unWatchTrades?(symbol: string): Promise<unknown>;
+  fetchOrderBook(symbol: string, limit?: number): Promise<OrderBook>;
+  /** The whole maintained book after its next change. */
+  watchOrderBook(symbol: string): Promise<OrderBook>;
+  unWatchOrderBook?(symbol: string): Promise<unknown>;
   close(): Promise<unknown>;
 }
 
@@ -57,6 +65,10 @@ export interface CcxtOptions {
   readonly watchRetries?: number;
   /** First reconnect delay, doubling per attempt; defaults to 500 ms. */
   readonly watchRetryMs?: number;
+  /** REST pages one trades history read may spend; defaults to 8. */
+  readonly tradesHistoryPages?: number;
+  /** Least time between order-book snapshots a stream delivers; defaults to 500 ms. */
+  readonly bookIntervalMs?: number;
 }
 
 /** One shared candle watch: an exchange, unified symbol and CCXT timeframe.
@@ -74,6 +86,35 @@ export interface CandleWatch {
  */
 export interface CandleListener {
   readonly candles: (candles: readonly OHLCV[]) => Effect.Effect<void>;
+  readonly fail: (failure: DatasetFailure) => void;
+}
+
+/** One shared trades watch. `backfillLimit` is the REST page that fills
+ * trades missed while reconnecting.
+ */
+export interface TradeWatch {
+  readonly exchange: string;
+  readonly symbol: string;
+  readonly backfillLimit: number;
+}
+
+/** One reader of a {@link TradeWatch}: each batch holds only trades not
+ * delivered before, in exchange order. `fail` ends this reader.
+ */
+export interface TradeListener {
+  readonly trades: (trades: readonly Trade[]) => Effect.Effect<void>;
+  readonly fail: (failure: DatasetFailure) => void;
+}
+
+/** One shared order-book watch: the exchange's whole maintained book. */
+export interface BookWatch {
+  readonly exchange: string;
+  readonly symbol: string;
+}
+
+/** One reader of a {@link BookWatch}: each call receives the current book. */
+export interface BookListener {
+  readonly book: (book: OrderBook) => Effect.Effect<void>;
   readonly fail: (failure: DatasetFailure) => void;
 }
 
@@ -111,6 +152,25 @@ export interface CcxtExchanges {
   readonly watchCandles: (
     watch: CandleWatch,
     listener: CandleListener,
+  ) => Effect.Effect<void, DatasetFailure, Scope.Scope>;
+  /** Listen to the one shared trades watch per exchange and symbol, with the
+   * same sharing, reconnect and linger rules as {@link watchCandles}.
+   * A reconnect backfills from REST after the last delivered trade and drops
+   * trades already delivered; a gap it cannot fill fails as `StreamInterrupted`.
+   * @example yield* exchanges.watchTrades(watch, { trades: offer, fail: end });
+   */
+  readonly watchTrades: (
+    watch: TradeWatch,
+    listener: TradeListener,
+  ) => Effect.Effect<void, DatasetFailure, Scope.Scope>;
+  /** Listen to the one shared order-book watch per exchange and symbol, with
+   * the same sharing, reconnect and linger rules as {@link watchCandles}.
+   * Every update is the whole book, so a reconnect needs no backfill.
+   * @example yield* exchanges.watchOrderBook(watch, { book: offer, fail: end });
+   */
+  readonly watchOrderBook: (
+    watch: BookWatch,
+    listener: BookListener,
   ) => Effect.Effect<void, DatasetFailure, Scope.Scope>;
 }
 
@@ -329,8 +389,28 @@ export const makeExchanges = Effect.fn("Ccxt.makeExchanges")(function* (
       yield* refresh(id);
     return known;
   });
-  const watches = makeWatches(scope, get, use, options);
-  return { ids, use, markets, get, watchCandles: watches };
+  const shared = makeShared(scope, get, options);
+  return {
+    ids,
+    use,
+    markets,
+    get,
+    watchCandles: (watch, listener) =>
+      shared(candleSubscription(watch, use), {
+        receive: listener.candles,
+        fail: listener.fail,
+      }),
+    watchTrades: (watch, listener) =>
+      shared(tradeSubscription(watch, use), {
+        receive: listener.trades,
+        fail: listener.fail,
+      }),
+    watchOrderBook: (watch, listener) =>
+      shared(bookSubscription(watch), {
+        receive: listener.book,
+        fail: listener.fail,
+      }),
+  };
 });
 
 /** A dropped watch that did not recover: the reader must resynchronize. */
@@ -345,76 +425,188 @@ const recoverable = (failure: DatasetFailure) =>
   failure.reason._tag === "Dataset.Unavailable" ||
   failure.reason._tag === "Dataset.RateLimited";
 
-interface Hub {
-  readonly listeners: Set<CandleListener>;
+/** One shared CCXT Pro subscription: its identity, one read and how it ends.
+ * `read` returns the next update; after a reconnect (`resumed`) it may first
+ * return what the dropped connection missed. Each item reaches every listener
+ * in order.
+ */
+interface Subscription<T> {
+  readonly key: string;
+  readonly exchange: string;
+  readonly read: (
+    exchange: CcxtExchange,
+    resumed: boolean,
+  ) => Effect.Effect<readonly T[], DatasetFailure>;
+  readonly unwatch: (exchange: CcxtExchange) => Promise<unknown> | undefined;
+}
+
+interface Listener<T> {
+  readonly receive: (item: T) => Effect.Effect<void>;
+  readonly fail: (failure: DatasetFailure) => void;
+}
+
+interface Hub<T> {
+  readonly listeners: Set<Listener<T>>;
   producer?: Fiber.Fiber<void>;
   linger?: Fiber.Fiber<void>;
 }
 
-/** Shared candle watches for one activation; see {@link CcxtExchanges.watchCandles}. */
-function makeWatches(
-  scope: Scope.Scope,
-  get: CcxtExchanges["get"],
+/** Candles for one pair; a reconnect backfills from the last candle seen and
+ * fails when one REST page cannot reach the resumed stream.
+ */
+function candleSubscription(
+  watch: CandleWatch,
   use: CcxtExchanges["use"],
-  options: CcxtOptions,
-): CcxtExchanges["watchCandles"] {
-  const lingerMs = options.watchLingerMs ?? 30_000;
-  const retries = options.watchRetries ?? 5;
-  const retryMs = options.watchRetryMs ?? 500;
-  const hubs = new Map<string, Hub>();
-
-  const publish = (hub: Hub, candles: readonly OHLCV[]) =>
-    candles.length === 0
-      ? Effect.void
-      : Effect.forEach([...hub.listeners], (l) => l.candles(candles), {
-          discard: true,
+): Subscription<readonly OHLCV[]> {
+  const { symbol, timeframe } = watch;
+  let last: number | undefined;
+  return {
+    key: JSON.stringify(["ohlcv", watch.exchange, symbol, timeframe]),
+    exchange: watch.exchange,
+    read: (exchange, resumed) =>
+      Effect.gen(function* () {
+        const candles = yield* Effect.tryPromise({
+          try: () => exchange.watchOHLCV(symbol, timeframe),
+          catch: ccxtError,
         });
-
-  const produce = Effect.fn("Ccxt.watchCandles")(function* (
-    exchange: CcxtExchange,
-    watch: CandleWatch,
-    hub: Hub,
-  ) {
-    const { symbol, timeframe } = watch;
-    let last: number | undefined;
-    let attempt = 0;
-    for (;;) {
-      // One attempt: the next update and, after a reconnect, the candles the
-      // dropped connection missed, from the last candle seen.
-      const since = attempt > 0 ? last : undefined;
-      const result = yield* Effect.result(
-        Effect.gen(function* () {
-          const candles = yield* Effect.tryPromise({
-            try: () => exchange.watchOHLCV(symbol, timeframe),
-            catch: ccxtError,
-          });
-          if (since === undefined) return { missed: [], candles };
-          const missed = yield* use(watch.exchange, (exchange) =>
+        let missed: readonly OHLCV[] = [];
+        if (resumed && last !== undefined) {
+          const since = last;
+          missed = yield* use(watch.exchange, (exchange) =>
             exchange.fetchOHLCV(symbol, timeframe, since, watch.backfillLimit),
           );
           const reached = missed[missed.length - 1]?.[0];
-          const resumed = candles[0]?.[0];
+          const resumedAt = candles[0]?.[0];
           if (
             missed.length >= watch.backfillLimit &&
             (reached === undefined ||
-              resumed === undefined ||
-              reached < resumed)
+              resumedAt === undefined ||
+              reached < resumedAt)
           )
             return yield* Effect.fail(
               disconnected("The gap is longer than one backfill page."),
             );
-          return { missed, candles };
-        }),
+        }
+        const newest = candles[candles.length - 1]?.[0];
+        if (newest !== undefined) last = Math.max(last ?? newest, newest);
+        return missed.length > 0 ? [missed, candles] : [candles];
+      }),
+    unwatch: (exchange) => exchange.unWatchOHLCV?.(symbol, timeframe),
+  };
+}
+
+/** A trade's identity for deduplication; exchanges without ids fall back to its contents. */
+const tradeKey = (trade: Trade) =>
+  trade.id ?? `${trade.timestamp}:${trade.price}:${trade.amount}:${trade.side}`;
+
+/** Trades for one pair. Each batch holds only trades not delivered before; a
+ * reconnect backfills from the last delivered trade's time and fails when one
+ * REST page cannot reach the resumed stream or the exchange ignores `since`.
+ */
+function tradeSubscription(
+  watch: TradeWatch,
+  use: CcxtExchanges["use"],
+): Subscription<readonly Trade[]> {
+  const { symbol } = watch;
+  // The newest delivered time and the trades delivered at exactly that time.
+  let last: number | undefined;
+  let atLast = new Set<string>();
+  const fresh = (trades: readonly Trade[]) =>
+    trades.filter((trade) => {
+      const time = trade.timestamp;
+      if (time === undefined) return true;
+      const key = tradeKey(trade);
+      if (
+        last !== undefined &&
+        (time < last || (time === last && atLast.has(key)))
+      )
+        return false;
+      if (last === undefined || time > last) {
+        last = time;
+        atLast = new Set();
+      }
+      atLast.add(key);
+      return true;
+    });
+  return {
+    key: JSON.stringify(["trades", watch.exchange, symbol]),
+    exchange: watch.exchange,
+    read: (exchange, resumed) =>
+      Effect.gen(function* () {
+        const trades = yield* Effect.tryPromise({
+          try: () => exchange.watchTrades(symbol),
+          catch: ccxtError,
+        });
+        if (!resumed || last === undefined) return [fresh(trades)];
+        const since = last;
+        const missed = yield* use(watch.exchange, (exchange) =>
+          exchange.fetchTrades(symbol, since, watch.backfillLimit),
+        );
+        const first = missed[0]?.timestamp;
+        const reached = missed[missed.length - 1]?.timestamp;
+        const resumedAt = trades[0]?.timestamp;
+        if (
+          missed.length >= watch.backfillLimit &&
+          ((first !== undefined && first > since) ||
+            reached === undefined ||
+            resumedAt === undefined ||
+            reached < resumedAt)
+        )
+          return yield* Effect.fail(
+            disconnected("The gap is longer than one backfill page."),
+          );
+        return [fresh(missed), fresh(trades)];
+      }),
+    unwatch: (exchange) => exchange.unWatchTrades?.(symbol),
+  };
+}
+
+/** The whole maintained book for one pair; each update replaces the last. */
+function bookSubscription(watch: BookWatch): Subscription<OrderBook> {
+  const { symbol } = watch;
+  return {
+    key: JSON.stringify(["book", watch.exchange, symbol]),
+    exchange: watch.exchange,
+    read: (exchange) =>
+      Effect.tryPromise({
+        try: () => exchange.watchOrderBook(symbol),
+        catch: ccxtError,
+      }).pipe(Effect.map((book) => [book])),
+    unwatch: (exchange) => exchange.unWatchOrderBook?.(symbol),
+  };
+}
+
+/** Shared CCXT Pro subscriptions for one activation: one producer per key,
+ * reconnecting with backoff and lingering after its last listener; see
+ * {@link CcxtExchanges.watchCandles}.
+ */
+function makeShared(
+  scope: Scope.Scope,
+  get: CcxtExchanges["get"],
+  options: CcxtOptions,
+) {
+  const lingerMs = options.watchLingerMs ?? 30_000;
+  const retries = options.watchRetries ?? 5;
+  const retryMs = options.watchRetryMs ?? 500;
+  const hubs = new Map<string, Hub<unknown>>();
+
+  const produce = Effect.fn("Ccxt.watch")(function* <T>(
+    exchange: CcxtExchange,
+    subscription: Subscription<T>,
+    hub: Hub<T>,
+  ) {
+    let attempt = 0;
+    for (;;) {
+      const result = yield* Effect.result(
+        subscription.read(exchange, attempt > 0),
       );
       if (result._tag === "Failure") {
         const failure = result.failure;
         if (!recoverable(failure)) return yield* Effect.fail(failure);
         if (attempt >= retries)
           return yield* Effect.fail(disconnected(failure));
-        yield* Effect.logDebug("CCXT candle watch reconnecting", {
-          exchange: watch.exchange,
-          symbol,
-          timeframe,
+        yield* Effect.logDebug("CCXT watch reconnecting", {
+          subscription: subscription.key,
           attempt,
         });
         yield* Effect.sleep(retryMs * 2 ** attempt);
@@ -422,34 +614,36 @@ function makeWatches(
         continue;
       }
       attempt = 0;
-      const { missed, candles } = result.success;
-      yield* publish(hub, missed);
-      yield* publish(hub, candles);
-      const newest = candles[candles.length - 1]?.[0];
-      if (newest !== undefined) last = Math.max(last ?? newest, newest);
+      for (const item of result.success)
+        yield* Effect.forEach([...hub.listeners], (l) => l.receive(item), {
+          discard: true,
+        });
     }
   });
 
-  return (watch, listener) => {
-    const key = JSON.stringify([watch.exchange, watch.symbol, watch.timeframe]);
+  return <T>(
+    subscription: Subscription<T>,
+    listener: Listener<T>,
+  ): Effect.Effect<void, DatasetFailure, Scope.Scope> => {
+    const { key } = subscription;
     return Effect.acquireRelease(
       Effect.gen(function* () {
-        const exchange = yield* get(watch.exchange);
-        let hub = hubs.get(key);
+        const exchange = yield* get(subscription.exchange);
+        let hub = hubs.get(key) as Hub<T> | undefined;
         if (hub?.linger) {
           // Waits for a stop already under way, which removes the hub only
           // after CCXT unsubscribed, so a new watch never races it.
           yield* Fiber.interrupt(hub.linger);
           hub.linger = undefined;
-          hub = hubs.get(key);
+          hub = hubs.get(key) as Hub<T> | undefined;
         }
         if (hub) {
           hub.listeners.add(listener);
           return { hub, exchange };
         }
-        const created: Hub = { listeners: new Set([listener]) };
-        hubs.set(key, created);
-        created.producer = yield* produce(exchange, watch, created).pipe(
+        const created: Hub<T> = { listeners: new Set([listener]) };
+        hubs.set(key, created as Hub<unknown>);
+        created.producer = yield* produce(exchange, subscription, created).pipe(
           Effect.catch((failure) =>
             Effect.sync(() => {
               if (hubs.get(key) === created) hubs.delete(key);
@@ -470,12 +664,9 @@ function makeWatches(
             // hub may already share this pair's subscription: leave it alone.
             if (hubs.get(key) !== hub) return;
             if (hub.producer) yield* Fiber.interrupt(hub.producer);
-            if (exchange.unWatchOHLCV) {
-              const unWatch = exchange.unWatchOHLCV.bind(exchange);
-              yield* Effect.tryPromise(() =>
-                unWatch(watch.symbol, watch.timeframe),
-              ).pipe(Effect.ignore);
-            }
+            yield* Effect.tryPromise(async () =>
+              subscription.unwatch(exchange),
+            ).pipe(Effect.ignore);
             if (hubs.get(key) === hub) hubs.delete(key);
           }).pipe(Effect.uninterruptible);
           hub.linger = yield* Effect.sleep(lingerMs).pipe(

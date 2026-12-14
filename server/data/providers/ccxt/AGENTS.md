@@ -15,8 +15,8 @@ bindings in `feed/`, exchange instances in `client.ts`.
 - Map CCXT errors only in `errors.ts`, subclasses before parents.
 - History pages at the documented page size and continues after the last
   candle; never fill gaps or partial candles.
-- Streams share one `watchOHLCV` per pair (`client.ts` reconnects and
-  backfills), otherwise poll. Updates only move forward: never an earlier bar
-  or a closed bar revised.
-- New order-flow data (trades, order books) adds Definitions here.
+- Streams share one watch per pair (`client.ts` reconnects; candles and
+  trades backfill, books resync). Updates only move forward.
+- Trades history walks back in windows under a page budget; many exchanges
+  keep only recent trades. Books have no history; streams sample them.
   Order execution does not belong in a data Provider.

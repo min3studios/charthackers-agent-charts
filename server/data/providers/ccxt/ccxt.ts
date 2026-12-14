@@ -6,6 +6,8 @@ import { Home } from "@openchart/server/home";
 import {
   ccxtBars,
   ccxtMarkets,
+  ccxtOrderBook,
+  ccxtTrades,
 } from "@openchart/server/data/providers/ccxt/datasets/definitions";
 import { makeDataset } from "@openchart/server/data/dataset/dataset";
 import { configuredDatasets } from "@openchart/server/data/providers/configured";
@@ -20,6 +22,14 @@ import {
   searchMarkets,
   selectMarkets,
 } from "@openchart/server/data/providers/ccxt/datasets/markets";
+import {
+  selectTrades,
+  streamTrades,
+} from "@openchart/server/data/providers/ccxt/datasets/trades";
+import {
+  selectBook,
+  streamBook,
+} from "@openchart/server/data/providers/ccxt/datasets/orderbook";
 import { feeds } from "@openchart/server/data/providers/ccxt/feed/feed";
 import { config } from "./config";
 import { makeExchanges, type CcxtOptions } from "./client";
@@ -68,7 +78,15 @@ export class CcxtProvider extends Context.Service<
         select: (query) => selectMarkets(exchanges, catalog, query),
         search: (query) => searchMarkets(exchanges, catalog, query),
       });
-      return [bars, markets];
+      const trades = yield* makeDataset(ccxtTrades, {
+        select: (query) => selectTrades(exchanges, query, options),
+        stream: (query) => streamTrades(exchanges, query, retired, options),
+      });
+      const orderBook = yield* makeDataset(ccxtOrderBook, {
+        select: (query) => selectBook(exchanges, query),
+        stream: (query) => streamBook(exchanges, query, retired, options),
+      });
+      return [bars, markets, trades, orderBook];
     });
     return Layer.effect(
       CcxtProvider,
@@ -91,7 +109,7 @@ export class CcxtProvider extends Context.Service<
           checkAccess,
         );
         return {
-          definitions: [ccxtBars, ccxtMarkets],
+          definitions: [ccxtBars, ccxtMarkets, ccxtTrades, ccxtOrderBook],
           watch: () => stream,
           checkAccess,
           refresh: () => Effect.void,

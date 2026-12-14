@@ -8,6 +8,10 @@ import type { IBarsFeedService } from "@openchart/server/feed/bar/service";
 import type { SymbologySource } from "@openchart/server/feed/symbology/service";
 import type { ICalendarFeedService } from "@openchart/server/feed/calendar/service";
 import type { SeriesSource } from "@openchart/server/feed/series/service";
+import type {
+  OrderBookSource,
+  TradesSource,
+} from "@openchart/server/feed/orderflow/service";
 
 /** A pure adapter; only its exact Dataset declaration establishes compatibility. */
 export interface DatasetAdapter<A> {
@@ -59,6 +63,14 @@ export interface ProviderFeeds {
   readonly calendar?: DatasetAdapter<{
     readonly provider: ProviderId;
     readonly feed: ICalendarFeedService;
+  }>;
+  readonly trades?: DatasetAdapter<{
+    readonly provider: ProviderId;
+    readonly feed: TradesSource;
+  }>;
+  readonly orderBook?: DatasetAdapter<{
+    readonly provider: ProviderId;
+    readonly feed: OrderBookSource;
   }>;
   /** Runtime declarations have no fixed Definition; `adapt` accepts only the Provider's own by identity. */
   readonly series?: Pick<DatasetAdapter<SeriesSource>, "adapt">;
