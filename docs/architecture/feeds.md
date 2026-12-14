@@ -57,7 +57,9 @@ Feed-selection API and demo toggles have been removed.
   its RPC path is `feed.symbology.search`.
   `calendar` owns its service contract, provider routing and `feed.calendar.get`.
   `orderflow` owns trades and order-book sessions, provider routing and the
-  `orderflow.trades`, `orderflow.book` and `orderflow.capabilities` channels.
+  `orderflow.trades`, `orderflow.book` and `orderflow.capabilities` channels,
+  plus order-flow bars for Tea: bars with per-bar trade totals, composed over
+  the bars service's observe, which `layer.ts` injects.
 - The Feed root owns whole-Feed service/layer/router composition, version
   coordination and shared events/errors. It contains no business implementation
   registry or combined provisioner. Bars has no unused tRPC router.

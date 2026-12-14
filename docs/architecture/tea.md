@@ -195,6 +195,15 @@ once per Source, so every reader sees the same attempts. At run time, Bars
 open through Feed, which receives only the five series fields; Samples open
 through a window selection over their rows.
 
+Bars may also list the order-flow columns (`buy_volume`, `sell_volume`,
+`delta`, `trades`, `max_buy`, `max_sell`), which `barsInputs` always
+declares. Binding records the fields each Source's readers read
+(`Source.reads`); only when one is an order-flow column does Run open the
+window through `orderFlow.bars`, which totals recent public trades per bar
+(`server/feed/orderflow/bars.ts`). Warmup reads plain bars. Bars that trades
+do not fully cover, and every bar of an unread or unsupported listing, carry
+na order flow, so scripts should treat it as possibly missing (`nz`, `na`).
+
 **Run** (`run.ts`) opens each top-level Source over the request's window, then
 the request children's Sources, up to 8 at once, from the earliest top-level
 start, all with the request's `warmupBars`; pushes the children's rows before

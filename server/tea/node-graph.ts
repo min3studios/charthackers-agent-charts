@@ -384,16 +384,25 @@ export const buildGraph = Effect.fn("Tea.buildGraph")(function* (
       where,
     );
   });
-  for (const key of order)
-    nodes.set(
-      key,
-      (yield* bindScript(
-        request.nodes[key]!,
-        scripts.nodes[key]!,
-        `nodes.${key}`,
-      )).node,
+  // What each Source's readers read, so Run reads trades only when a script
+  // reads an order-flow column.
+  const record = (reads: readonly { stream: unknown; field: string }[]) => {
+    for (const { stream, field } of reads)
+      [...top, ...children]
+        .find((source) => source.stream === stream)
+        ?.reads.add(field);
+  };
+  for (const key of order) {
+    const bound = yield* bindScript(
+      request.nodes[key]!,
+      scripts.nodes[key]!,
+      `nodes.${key}`,
     );
+    record(bound.reads);
+    nodes.set(key, bound.node);
+  }
   const root = yield* bindScript(request, scripts.root, "root");
+  record(root.reads);
   return Object.assign(graph, {
     root: root.node,
     config: root.config,

@@ -8,7 +8,7 @@ import {
 } from "apache-arrow";
 import { Schema, Struct } from "effect";
 import { barsSeries, BarsSeries } from "@openchart/feed";
-import { BarColumns } from "@openchart/market";
+import { BarColumns, OrderFlowColumns } from "@openchart/market";
 import { dataFrameCodec, Range, TimeRange } from "@openchart/timeseries";
 import {
   ArrowSchemaJson,
@@ -84,15 +84,33 @@ export type CompileResponse = typeof CompileResponse.Type;
 
 /**
  * The Bars columns: open, high, low, close and volume come from Feed, and the
- * service computes hl2, hlc3, ohlc4 and hlcc4 from them. Each is a nullable
- * Float64. A {@link Bars} or {@link Samples} input may list only these
- * columns. There is no `time` column: every input row has its own time.
+ * service computes hl2, hlc3, ohlc4 and hlcc4 from them. The order-flow
+ * columns ({@link orderFlowColumns}) come from public trades, and only when a
+ * script reads one; otherwise, and before trades cover a bar, they are na.
+ * Each is a nullable Float64. A {@link Bars} or {@link Samples} input may
+ * list only these columns. There is no `time` column: every input row has
+ * its own time.
  */
 export const barsSchema = new ArrowSchema(
-  [...Object.keys(BarColumns), "hl2", "hlc3", "ohlc4", "hlcc4"].map(
-    (name) => new Field(name, new Float64(), true),
-  ),
+  [
+    ...Object.keys(BarColumns),
+    "hl2",
+    "hlc3",
+    "ohlc4",
+    "hlcc4",
+    ...Object.keys(OrderFlowColumns),
+  ].map((name) => new Field(name, new Float64(), true)),
 );
+
+/**
+ * The optional Bars columns computed from public trades: `buy_volume`,
+ * `sell_volume`, `delta`, `trades`, `max_buy` and `max_sell`. See
+ * `OrderFlowColumns` in `@openchart/market` for their meaning. A script
+ * reads them like any column, such as `input.series("delta")`.
+ * @example orderFlowColumns.includes("delta"); // true
+ */
+export const orderFlowColumns: readonly string[] =
+  Object.keys(OrderFlowColumns);
 
 const barsColumns = barsSchema.fields.map(({ name }) => name);
 

@@ -115,6 +115,8 @@ function sourceValue(row: DataFrameRow, name: string): number {
   if (value === null) return NaN;
   if (value === undefined && Object.hasOwn(derived, name))
     return derived[name]!((leg) => sourceValue(row, leg));
+  // Rows read without trades carry no order flow: na, never invented.
+  if (value === undefined && Tea.orderFlowColumns.includes(name)) return NaN;
   throw new Tea.Error({
     code: "invalid_data",
     message: `Input column '${name}' must be numeric`,
@@ -143,6 +145,11 @@ export interface Source {
   readonly chart?: Resolution;
   /** A hot DataStream that every reader of the series shares. */
   readonly stream: DataStream;
+  /**
+   * The fields bound scripts read from {@link stream}, filled while binding.
+   * Reading an order-flow column makes Run read trades too.
+   */
+  readonly reads: Set<string>;
   /** Push one attempt of one row. See {@link makeSource}. */
   send(row: DataFrameRow, provisional: boolean): void;
   /** End the stream: no row follows. */
@@ -153,7 +160,7 @@ export interface Source {
  * Create the empty Source of one series. Its stream carries `time`,
  * `provisional` and each of `columns` as a non-null Float64: null becomes
  * NaN, and hl2, hlc3, ohlc4 and hlcc4 are derived from OHLC unless the row
- * has them. Other values fail with invalid_data. Rows are never mutated.
+ * has them; order-flow columns a row lacks are NaN. Other values fail with invalid_data. Rows are never mutated.
  *
  * `send` pushes one attempt. It rejects an earlier time, and a new attempt at
  * a committed time, with invalid_data naming `where`. When a later bar
@@ -177,6 +184,7 @@ export const makeSource = (
       return {
         declared,
         chart,
+        reads: new Set(),
         stream: new DataStream(
           columnSchema(columns),
           subject,
@@ -260,7 +268,10 @@ export interface SourceHistory {
 /**
  * Fetch one Source's rows over `window`, in the caller's Scope: the window,
  * then up to `warmup` earlier rows when earlier history exists. Bars call
- * Feed with only their five series fields; Samples select from their own
+ * Feed with only their five series fields: order-flow bars (bars plus
+ * per-bar trade totals) for the window when a script reads an order-flow
+ * column ({@link Source.reads}), plain bars for warmup, whose order flow is
+ * na because exchanges keep little trade history; Samples select from their own
  * rows, never touch Feed and never update, so the caller refuses a live
  * window with Samples first. A Source on finer bars than the chart's
  * ({@link Source.chart}) whose window reaches before the provider keeps
@@ -274,7 +285,13 @@ export const openSource = Effect.fn("Tea.openSource")(function* (
   feed: Effect.Effect<FeedServices>,
 ) {
   const { declared } = source;
-  const read = (from: number, to: number | "now", countBack: number) =>
+  const flow = Tea.orderFlowColumns.some((name) => source.reads.has(name));
+  const read = (
+    from: number,
+    to: number | "now",
+    countBack: number,
+    withFlow = false,
+  ) =>
     declared._tag === "Samples"
       ? Effect.succeed({
           // The caller refused a live window, so this one is finite.
@@ -286,20 +303,26 @@ export const openSource = Effect.fn("Tea.openSource")(function* (
           ),
           updates: undefined,
         })
-      : Effect.flatMap(feed, ({ bars }) =>
-          bars.observe({
+      : Effect.flatMap(feed, ({ bars, orderFlow }) => {
+          const request = {
             ...barsSeries(declared, declared),
             from,
             to,
             countBack,
-          }),
-        );
+          };
+          return withFlow ? orderFlow.bars(request) : bars.observe(request);
+        });
   const observe = (from: number, to: number | "now", countBack: number) =>
     read(from, to, countBack).pipe(Effect.mapError(upstream));
   // Finer bars than the chart's start where the provider's history does,
   // such as Yahoo's hourly bars about 730 days back; the chart's own bars
   // fail there as the chart does.
-  const session = yield* read(window.from, window.to, window.countBack).pipe(
+  const session = yield* read(
+    window.from,
+    window.to,
+    window.countBack,
+    flow,
+  ).pipe(
     Effect.catch((error) => {
       const start =
         source.chart !== undefined &&
@@ -307,7 +330,7 @@ export const openSource = Effect.fn("Tea.openSource")(function* (
           ? error.reason.availableFrom
           : undefined;
       return start !== undefined && start > window.from
-        ? read(start, window.to, window.countBack)
+        ? read(start, window.to, window.countBack, flow)
         : Effect.fail(error);
     }),
     Effect.mapError(upstream),

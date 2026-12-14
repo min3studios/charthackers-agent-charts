@@ -14,6 +14,7 @@ import { SaveWidgetTool } from "@openchart/server/agent/tool/tools/save-widget";
 import { SymbologySearchTool } from "@openchart/server/agent/tool/tools/symbology-search";
 import { PublishPostTool } from "@openchart/server/agent/tool/tools/publish-post";
 import { MarketDataTool } from "@openchart/server/agent/tool/tools/market-data";
+import { OrderFlowDataTool } from "@openchart/server/agent/tool/tools/orderflow-data";
 import { DatasetSelectTool } from "@openchart/server/agent/tool/tools/dataset-select";
 import { TeaRunTool } from "@openchart/server/agent/tool/tools/tea-run";
 import { TeaCheckTool } from "@openchart/server/agent/tool/tools/tea-check";
@@ -38,6 +39,7 @@ const builtin = {
   symbology_search: SymbologySearchTool,
   publish_post: PublishPostTool,
   market_data: MarketDataTool,
+  orderflow_data: OrderFlowDataTool,
   dataset_select: DatasetSelectTool,
   tea_check: TeaCheckTool,
   tea_run: TeaRunTool,

@@ -104,6 +104,11 @@ export interface Wired {
   readonly columns: Readonly<Record<string, DataStream>>;
   /** The streams of inputs that fill no column. They still drive the level's steps. */
   readonly drivers: readonly DataStream[];
+  /** Each input stream a column reads, with the top-level field it reads. */
+  readonly reads: readonly {
+    readonly stream: DataStream;
+    readonly field: string;
+  }[];
 }
 
 /**
@@ -130,6 +135,7 @@ export const wire = Effect.fn("Tea.wire")(function* (
   const filled = yield* Effect.forEach(reads.fields, ({ name: column }) =>
     Effect.map(mapEntry(config, column, where), ({ input, path }) => ({
       input,
+      path,
       column,
       stream: projectColumn(streams[input]!, column, path),
     })),
@@ -142,5 +148,9 @@ export const wire = Effect.fn("Tea.wire")(function* (
     drivers: Object.entries(streams).flatMap(([name, stream]) =>
       used.has(name) ? [] : [stream],
     ),
+    reads: filled.map(({ input, path }) => ({
+      stream: streams[input]!,
+      field: path[0],
+    })),
   } satisfies Wired;
 });
