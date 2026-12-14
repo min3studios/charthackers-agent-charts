@@ -58,6 +58,8 @@ const sentences = {
         return "Received bars updates before the initial snapshot; a snapshot must arrive first.";
       case "bars-updates-for-history":
         return 'Received bars updates for a historical request; only requests ending at "now" allow updates.';
+      case "trades-out-of-order":
+        return "Received trades before the initial trades snapshot; a snapshot must arrive first.";
       default:
         return "The data service returned a response that couldn't be read.";
     }

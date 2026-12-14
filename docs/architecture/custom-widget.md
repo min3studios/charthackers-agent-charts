@@ -50,7 +50,7 @@ sequenceDiagram
 | Place   | Dashboard placement `{id, kind: "custom:<kind>", layout}`, one per kind per Dashboard          |
 | Run     | `app/src/app/widgets/custom/custom-widget.tsx`: module table, `evaluateWidget`, error boundary |
 | Symbol  | `useSymbol`: chosen with the Dashboard header's symbol control; localStorage per placement     |
-| Data    | SDK hooks (Feed, Tea); each releases its own subscriptions on unmount                          |
+| Data    | SDK hooks (Feed bars and order flow, Tea); each releases its own subscriptions on unmount      |
 
 Only `save` writes the Resource, so an unchecked or half-written file never
 reaches a dashboard; `transitions/save.ts` owns the rule that refuses a kind

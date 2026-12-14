@@ -148,7 +148,7 @@ test("Provider-owned settings disable and restore datasets without rebuilding th
     await writeFile(staging, settings(true));
     await rename(staging, filename);
     await vi.waitFor(async () => {
-      expect(await runtime.runPromise(catalog.list())).toHaveLength(2);
+      expect(await runtime.runPromise(catalog.list())).toHaveLength(4);
       expect(await runtime.runPromise(feed.getVersion())).not.toBe(before);
     });
     const active = await ready(ccxtMarkets);
@@ -167,7 +167,7 @@ test("Provider-owned settings disable and restore datasets without rebuilding th
     });
     await writeFile(filename, settings(true));
     await vi.waitFor(async () =>
-      expect(await runtime.runPromise(catalog.list())).toHaveLength(2),
+      expect(await runtime.runPromise(catalog.list())).toHaveLength(4),
     );
     expect(await ready(ccxtMarkets)).not.toBe(active);
     expect(await runtime.runPromise(Config.string("probe"))).toBe(

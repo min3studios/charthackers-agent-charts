@@ -233,6 +233,7 @@ function setup(
       }),
     },
     series: { select: vi.fn() },
+    orderFlow: { trades: vi.fn(), book: vi.fn(), getCapabilities: vi.fn() },
     symbology: {
       index: vi.fn(),
       indexStatus: vi.fn().mockResolvedValue([]),

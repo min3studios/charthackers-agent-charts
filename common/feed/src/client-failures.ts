@@ -58,6 +58,7 @@ export class InvalidResponse extends Schema.TaggedError<InvalidResponse>()(
         "duplicate-bars-snapshot",
         "bars-updates-before-snapshot",
         "bars-updates-for-history",
+        "trades-out-of-order",
       ]),
     ),
   },

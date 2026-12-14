@@ -116,6 +116,7 @@ async function fixture(closes = [10, 20, 30]) {
     },
     logos: { getLogo: () => Effect.die("Unexpected logos") },
     series: { select: () => Effect.die("Unexpected series") },
+    orderFlow: undefined!,
     calendar: { getCalendar: () => Effect.die("Unexpected calendar") },
   }));
   const runtime = ManagedRuntime.make(

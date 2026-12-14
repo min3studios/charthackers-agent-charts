@@ -4,6 +4,8 @@ import {
   BarsSnapshot,
   ClientFailure,
   FeedError,
+  OrderBookRequest,
+  TradesRequest,
 } from "@openchart/feed";
 import { Predicate, Schema } from "effect";
 import { isObservable, type Observable } from "rxjs";
@@ -17,6 +19,10 @@ const BarsUpdates = Schema.declare<Observable<BarsSnapshot["data"]>>(
 
 /** Compare request content using the shared schema. @example sameBarsRequest(a, b); */
 export const sameBarsRequest = Schema.toEquivalence(BarsRequest);
+/** Compare trades requests using the shared schema. @example sameTradesRequest(a, b); */
+export const sameTradesRequest = Schema.toEquivalence(TradesRequest);
+/** Compare order-book requests using the shared schema. @example sameOrderBookRequest(a, b); */
+export const sameOrderBookRequest = Schema.toEquivalence(OrderBookRequest);
 
 /**
  * Whether an available request covers another request for the same series and

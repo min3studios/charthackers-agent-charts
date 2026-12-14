@@ -9,14 +9,15 @@ import { calendarFeed } from "@openchart/server/feed/calendar/calendar";
 import { seriesFeed } from "@openchart/server/feed/series/series";
 import { provisionBars } from "@openchart/server/feed/bar/provisioner";
 import { provisionSymbology } from "@openchart/server/feed/symbology/provisioner";
+import { provisionOrderFlow } from "@openchart/server/feed/orderflow/provisioner";
 import { Feed } from "./service";
 import { FeedVersionChanged } from "./events";
 import { SymbologyIndex } from "@openchart/server/feed/symbology/symbology";
 
 /** Only declarations with a registered Feed binding can change the Feed version. */
 const boundDefinitions = new Set(
-  providerFeeds.flatMap(({ bars, symbology, calendar }) =>
-    [bars, symbology, calendar].flatMap((adapter) =>
+  providerFeeds.flatMap(({ bars, symbology, calendar, trades, orderBook }) =>
+    [bars, symbology, calendar, trades, orderBook].flatMap((adapter) =>
       adapter ? [adapter.definition] : [],
     ),
   ),
@@ -31,6 +32,7 @@ const makeSnapshot = Effect.fn("Feed.makeSnapshot")(function* (
 ) {
   const bars = yield* provisionBars(datasets);
   const symbology = yield* provisionSymbology(datasets);
+  const orderFlow = yield* provisionOrderFlow(datasets);
   return {
     version: Schema.decodeUnknownSync(FeedVersion)(randomUUID()),
     datasets,
@@ -39,6 +41,7 @@ const makeSnapshot = Effect.fn("Feed.makeSnapshot")(function* (
       symbology,
       calendar: calendarFeed(datasets),
       series: seriesFeed(datasets),
+      orderFlow,
     },
   };
 });

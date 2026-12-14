@@ -14,6 +14,10 @@ import {
   SymbolIndexStatus,
   CalendarResult,
   SeriesSnapshot,
+  OrderBookMessage,
+  OrderFlowCapabilities,
+  OrderFlowChannelRequest,
+  TradesMessage,
 } from "@openchart/feed";
 import { HoseError, type HoseErrorCode } from "@openchart/hose";
 import { TRPCClientError } from "@trpc/client";
@@ -42,6 +46,14 @@ const decodeCapabilities = Schema.decodeUnknownSync(BarsCapabilities);
 const decodeMessage = Schema.decodeUnknownSync(BarsMessage);
 const decodeSymbolSearchResult = Schema.decodeUnknownSync(SymbolSearchResult);
 const decodeBarsChannelRequest = Schema.decodeUnknownResult(BarsChannelRequest);
+const decodeOrderFlowRequest = Schema.decodeUnknownResult(
+  OrderFlowChannelRequest,
+);
+const decodeTradesMessage = Schema.decodeUnknownSync(TradesMessage);
+const decodeBookMessage = Schema.decodeUnknownSync(OrderBookMessage);
+const decodeOrderFlowCapabilities = Schema.decodeUnknownSync(
+  OrderFlowCapabilities,
+);
 
 const isClientFailure = Schema.is(ClientFailure);
 const decodeFeedError = Schema.decodeUnknownResult(FeedError);
@@ -162,6 +174,24 @@ export class FeedTransport {
         throw feedError(signal.aborted ? signal.reason : error);
       }
     };
+    // Each subscription opens its own channel and decoder; failures become FeedError or ClientFailure.
+    const openOrderFlow = <A>(
+      open: unknown,
+      decoder: () => (value: unknown) => A,
+    ): Observable<A> =>
+      defer(() => {
+        lifetime.signal.throwIfAborted();
+        const parsed = decodeOrderFlowRequest(open);
+        if (Result.isFailure(parsed))
+          throw new FeedError({
+            reason: new FeedReasons.InvalidRequest({
+              detail: "The order-flow request is invalid.",
+            }),
+          });
+        return hose
+          .observe(parsed.success, { signal: lifetime.signal })
+          .pipe(map(decoder()));
+      }).pipe(catchError((error) => throwError(() => feedError(error))));
     return {
       close: () => {
         lifetime.abort(new ClientFailures.Cancelled());
@@ -236,6 +266,36 @@ export class FeedTransport {
             );
           }).pipe(catchError((error) => throwError(() => feedError(error)))),
         ),
+      },
+      orderFlow: {
+        getCapabilities: (request, options) =>
+          run(options, async (signal) =>
+            decodeOrderFlowCapabilities(
+              await hose.request(
+                { type: "orderflow.capabilities", request },
+                { signal },
+              ),
+            ),
+          ),
+        trades: (request) =>
+          openOrderFlow({ type: "orderflow.trades", request }, () => {
+            let first = true;
+            return (value) => {
+              const message = decodeTradesMessage(value);
+              // One snapshot must precede every trades batch.
+              if (first !== (message.type === "snapshot"))
+                throw new ClientFailures.InvalidResponse({
+                  issue: "trades-out-of-order",
+                });
+              first = false;
+              return message;
+            };
+          }),
+        book: (request) =>
+          openOrderFlow(
+            { type: "orderflow.book", request },
+            () => (value) => decodeBookMessage(value).book,
+          ),
       },
     };
   }

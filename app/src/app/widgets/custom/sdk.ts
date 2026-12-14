@@ -13,11 +13,24 @@ export {
 } from "@openchart/app/hooks/use-bars";
 export { useTea, useTeaSource, type Node } from "@openchart/app/hooks/use-tea";
 export {
+  useOrderBook,
+  useOrderFlowCapabilities,
+  useTrades,
+  type Trade,
+  type UseOrderBookResult,
+  type UseTradesOptions,
+  type UseTradesResult,
+} from "@openchart/app/hooks/use-order-flow";
+export {
   barsSeries,
   type BarsCapabilities,
   type BarsRequest,
   type BarsSeries,
   type Resolution,
+  type OrderBook,
+  type OrderBookRequest,
+  type OrderFlowCapabilities,
+  type TradesRequest,
 } from "@openchart/feed";
 export type { ProviderListing } from "@openchart/market";
 export { barsInputs, standardWarmupBars } from "@openchart/tea";

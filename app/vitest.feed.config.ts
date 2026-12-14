@@ -18,6 +18,7 @@ export default defineConfig({
       "src/lib/agent/**/*.test.{ts,tsx}",
       "src/hooks/__tests__/use-bars.test.tsx",
       "src/hooks/__tests__/use-tea.test.tsx",
+      "src/hooks/__tests__/use-order-flow.test.tsx",
       "src/app/connection/**/*.test.tsx",
       "src/features/chart/**/*.test.tsx",
     ],

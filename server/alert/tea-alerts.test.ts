@@ -147,6 +147,7 @@ function environment(historyCount = 12, offered: readonly Resolution[] = []) {
               },
               calendar: calendarFeed(),
               series: seriesFeed(),
+              orderFlow: undefined!,
             }),
         }),
       ),
