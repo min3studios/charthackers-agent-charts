@@ -32,7 +32,7 @@ const makeSnapshot = Effect.fn("Feed.makeSnapshot")(function* (
 ) {
   const bars = yield* provisionBars(datasets);
   const symbology = yield* provisionSymbology(datasets);
-  const orderFlow = yield* provisionOrderFlow(datasets);
+  const orderFlow = yield* provisionOrderFlow(datasets, bars.observe);
   return {
     version: Schema.decodeUnknownSync(FeedVersion)(randomUUID()),
     datasets,

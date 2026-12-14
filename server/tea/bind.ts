@@ -68,7 +68,8 @@ const plug = (
  *
  * It returns the started Node and the config it reads: the given one, with
  * every parameter's value, chart defaults included, and every request child
- * filled in. Errors are invalid_request naming `where`,
+ * filled in, and each input stream every level reads with the field it reads.
+ * Errors are invalid_request naming `where`,
  * a child as `<where>.requests.<name>`, and the input; a child filled in from
  * its line names its script variable instead. A failed listing lookup is
  * upstream. The caller's Scope owns the Node.
@@ -212,5 +213,9 @@ export const bind = Effect.fn("Tea.bind")(function* (
     node.to({ error: (cause) => failures.push(cause) }).unsubscribe();
     if (failures.length > 0) throw failures[0];
   });
-  return { node, config: filled };
+  return {
+    node,
+    config: filled,
+    reads: levels.flatMap(({ wired }) => wired.reads),
+  };
 });

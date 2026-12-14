@@ -9,6 +9,7 @@ import {
   Bars,
   barsInputs,
   barsSchema,
+  orderFlowColumns,
   CompileRequest,
   CompileResponse,
   Message,
@@ -89,6 +90,21 @@ const series = {
   adjustment: "raw",
 };
 const bars = { _tag: "Bars", ...series, schema: barsSchemaJson };
+const flowNames = [
+  "buy_volume",
+  "sell_volume",
+  "delta",
+  "trades",
+  "max_buy",
+  "max_sell",
+];
+// The current schema: the frozen Bars columns, then the order-flow columns.
+const allBarsSchemaJson = {
+  fields: [
+    ...barsSchemaJson.fields,
+    ...flowNames.map((name) => ({ ...barsSchemaJson.fields[0]!, name })),
+  ],
+};
 const config = {
   inputs: { bars },
   map: { close: ["bars", ["close"]] },
@@ -176,9 +192,11 @@ it("round trips a compile response with detached Arrow JSON definitions", () => 
     rejection(CompileResponse, invalid);
 });
 
-it("encodes barsSchema as the frozen Arrow JSON that stored rules copy", () => {
+it("extends the frozen Arrow JSON that stored rules copy with order-flow columns", () => {
   const encoded = Schema.encodeSync(ArrowSchemaJson)(barsSchema);
-  expect(JSON.stringify(encoded)).toBe(JSON.stringify(barsSchemaJson));
+  expect(JSON.stringify(encoded)).toBe(JSON.stringify(allBarsSchemaJson));
+  expect(orderFlowColumns).toEqual(flowNames);
+  // Rules stored before order flow keep decoding.
   expect(Schema.decodeUnknownSync(Bars)(bars).schema.fields).toHaveLength(9);
 });
 
@@ -208,8 +226,8 @@ it("accepts only Bars columns as DOUBLE, requires OHLCV, and names the field at 
     ],
     [[...ohlcv, column("hl2", { name: "utf8" })], `Field 'hl2' ${notDouble}`],
     [
-      [...ohlcv, column("trades", double)],
-      "Field 'trades' is not a Bars column (open, high, low, close, volume, hl2, hlc3, ohlc4, hlcc4)",
+      [...ohlcv, column("vwap", double)],
+      "Field 'vwap' is not a Bars column (open, high, low, close, volume, hl2, hlc3, ohlc4, hlcc4, buy_volume, sell_volume, delta, trades, max_buy, max_sell)",
     ],
     [
       [...ohlcv, column("time", { name: "timestamp", unit: "MILLISECOND" })],
@@ -370,6 +388,12 @@ it("builds a Bars input and a map for every Bars column", () => {
       hlc3: ["bars", ["hlc3"]],
       ohlc4: ["bars", ["ohlc4"]],
       hlcc4: ["bars", ["hlcc4"]],
+      buy_volume: ["bars", ["buy_volume"]],
+      sell_volume: ["bars", ["sell_volume"]],
+      delta: ["bars", ["delta"]],
+      trades: ["bars", ["trades"]],
+      max_buy: ["bars", ["max_buy"]],
+      max_sell: ["bars", ["max_sell"]],
     },
   });
   const encoded = Schema.encodeSync(NodeConfig)({
@@ -377,7 +401,7 @@ it("builds a Bars input and a map for every Bars column", () => {
     parameters: {},
     requests: {},
   });
-  expect(encoded.inputs.bars).toEqual(bars);
+  expect(encoded.inputs.bars).toEqual({ ...bars, schema: allBarsSchemaJson });
   const roundTrip = Schema.decodeUnknownSync(NodeConfig)(
     JSON.parse(JSON.stringify(encoded)),
   );

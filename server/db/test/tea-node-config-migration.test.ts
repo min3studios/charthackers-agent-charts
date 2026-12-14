@@ -4,7 +4,6 @@ import { sql } from "drizzle-orm";
 import { makeWithDefaults } from "drizzle-orm/effect-sqlite-node";
 import { Cause, Effect, Exit, Schema } from "effect";
 import { expect, test } from "vitest";
-import { BarsSeries } from "@openchart/feed";
 import { DatabaseMigration } from "@openchart/server/db/migration";
 import { migrations } from "@openchart/server/db/migration.gen";
 import { AlertRuleEntity } from "@openchart/server/resources/alert-rule/entity";
@@ -23,9 +22,22 @@ const daily = { ...market, resolution: "1d" };
 const weekly = { ...market, resolution: "1W" };
 
 // A market config as stored before the migration, and the node config that
-// current code writes for the same market. Only the expected node config uses
-// current Tea; its map is the same for every series.
-const { map } = Tea.barsInputs(Schema.decodeUnknownSync(BarsSeries)(market));
+// the migration writes for the same market: the Bars columns as they were
+// then, which later optional columns (order flow) do not change.
+const frozen = [
+  "open",
+  "high",
+  "low",
+  "close",
+  "volume",
+  "hl2",
+  "hlc3",
+  "ohlc4",
+  "hlcc4",
+];
+const map = Object.fromEntries(
+  frozen.map((name) => [name, ["bars", [name]]] as const),
+);
 const marketConfig = (
   series: object,
   parameters: object,
@@ -40,7 +52,9 @@ const nodeConfig = (
     bars: {
       _tag: "Bars",
       ...series,
-      schema: Schema.encodeSync(Tea.ArrowSchemaJson)(Tea.barsSchema),
+      schema: Schema.encodeSync(Tea.ArrowSchemaJson)(
+        Tea.barsSchema.select(frozen),
+      ),
     },
   },
   map,

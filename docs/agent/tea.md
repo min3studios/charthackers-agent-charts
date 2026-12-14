@@ -107,6 +107,42 @@ change the series fields:
             "nullable": true,
             "type": { "name": "floatingpoint", "precision": "DOUBLE" },
             "children": []
+          },
+          {
+            "name": "buy_volume",
+            "nullable": true,
+            "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+            "children": []
+          },
+          {
+            "name": "sell_volume",
+            "nullable": true,
+            "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+            "children": []
+          },
+          {
+            "name": "delta",
+            "nullable": true,
+            "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+            "children": []
+          },
+          {
+            "name": "trades",
+            "nullable": true,
+            "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+            "children": []
+          },
+          {
+            "name": "max_buy",
+            "nullable": true,
+            "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+            "children": []
+          },
+          {
+            "name": "max_sell",
+            "nullable": true,
+            "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+            "children": []
           }
         ]
       }
@@ -121,7 +157,13 @@ change the series fields:
     "hl2": ["bars", ["hl2"]],
     "hlc3": ["bars", ["hlc3"]],
     "ohlc4": ["bars", ["ohlc4"]],
-    "hlcc4": ["bars", ["hlcc4"]]
+    "hlcc4": ["bars", ["hlcc4"]],
+    "buy_volume": ["bars", ["buy_volume"]],
+    "sell_volume": ["bars", ["sell_volume"]],
+    "delta": ["bars", ["delta"]],
+    "trades": ["bars", ["trades"]],
+    "max_buy": ["bars", ["max_buy"]],
+    "max_sell": ["bars", ["max_sell"]]
   },
   "parameters": {},
   "requests": {}
@@ -132,7 +174,9 @@ change the series fields:
   `provider`, `listing`, `resolution`, `session` and `adjustment`. Its `schema`
   lists the columns it carries, in Arrow's JSON form: `open`, `high`, `low`,
   `close` and `volume` are required; `hl2`, `hlc3`, `ohlc4` and `hlcc4` are
-  optional and computed from OHLC. Copy the schema as shown.
+  optional and computed from OHLC; `buy_volume`, `sell_volume`, `delta`,
+  `trades`, `max_buy` and `max_sell` are optional order-flow columns from
+  public trades (see `orderflow.md`). Copy the schema as shown.
 - `map` says where each column the script reads comes from, as
   `"column": [input name, field path]`. The field path is usually the column
   name. It is longer for a value inside a struct: `["basis", "series"]` reads
@@ -264,6 +308,42 @@ compiles and validates every definition, including disabled Rules; generic
                 "nullable": true,
                 "type": { "name": "floatingpoint", "precision": "DOUBLE" },
                 "children": []
+              },
+              {
+                "name": "buy_volume",
+                "nullable": true,
+                "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+                "children": []
+              },
+              {
+                "name": "sell_volume",
+                "nullable": true,
+                "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+                "children": []
+              },
+              {
+                "name": "delta",
+                "nullable": true,
+                "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+                "children": []
+              },
+              {
+                "name": "trades",
+                "nullable": true,
+                "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+                "children": []
+              },
+              {
+                "name": "max_buy",
+                "nullable": true,
+                "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+                "children": []
+              },
+              {
+                "name": "max_sell",
+                "nullable": true,
+                "type": { "name": "floatingpoint", "precision": "DOUBLE" },
+                "children": []
               }
             ]
           }
@@ -278,7 +358,13 @@ compiles and validates every definition, including disabled Rules; generic
         "hl2": ["bars", ["hl2"]],
         "hlc3": ["bars", ["hlc3"]],
         "ohlc4": ["bars", ["ohlc4"]],
-        "hlcc4": ["bars", ["hlcc4"]]
+        "hlcc4": ["bars", ["hlcc4"]],
+        "buy_volume": ["bars", ["buy_volume"]],
+        "sell_volume": ["bars", ["sell_volume"]],
+        "delta": ["bars", ["delta"]],
+        "trades": ["bars", ["trades"]],
+        "max_buy": ["bars", ["max_buy"]],
+        "max_sell": ["bars", ["max_sell"]]
       },
       "parameters": {},
       "requests": {}

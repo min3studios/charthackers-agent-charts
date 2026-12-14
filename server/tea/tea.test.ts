@@ -36,6 +36,7 @@ import {
 } from "@openchart/timeseries";
 import { Feed } from "@openchart/server/feed/service";
 import type { ISymbologyFeedService } from "@openchart/server/feed/symbology/service";
+import type { IOrderFlowFeedService } from "@openchart/server/feed/orderflow/service";
 import { calendarFeed } from "@openchart/server/feed/calendar/calendar";
 import { seriesFeed } from "@openchart/server/feed/series/series";
 import { readBarsHistory } from "@openchart/server/feed/bar/history";
@@ -195,6 +196,39 @@ async function fixture(
       };
     }),
   };
+  // Order-flow bars: the fixture's bars with a constant delta of 2.
+  const flowCalls: BarsRequest[] = [];
+  const WithDelta = defineDataFrame({
+    ...BarColumns,
+    delta: Schema.Finite,
+    final: Schema.Boolean,
+  });
+  const orderFlow = {
+    bars: Effect.fn("Test.orderFlow.bars")(function* (request: BarsRequest) {
+      flowCalls.push(request);
+      const session = yield* bars.observe(request);
+      const data = WithDelta.create({
+        labels: {},
+        rows: [...session.snapshot.data].map((row) => ({
+          time: row.time,
+          open: row.open,
+          high: row.high,
+          low: row.low,
+          close: row.close,
+          volume: row.volume,
+          delta: 2,
+          final: (row as { final?: unknown }).final === true,
+        })),
+      });
+      return {
+        ...session,
+        snapshot: {
+          ...session.snapshot,
+          data: data as typeof session.snapshot.data,
+        },
+      };
+    }),
+  } as unknown as IOrderFlowFeedService;
   const runtime = ManagedRuntime.make(
     Tea.layer.pipe(
       Layer.provide(
@@ -214,7 +248,7 @@ async function fixture(
                   },
                   calendar: calendarFeed(),
                   series: seriesFeed(),
-                  orderFlow: undefined!,
+                  orderFlow,
                 };
               }),
           }),
@@ -265,6 +299,7 @@ async function fixture(
       run((tea) => tea.validate(request).pipe(Effect.flip)),
     bars,
     calls,
+    flowCalls,
     search,
     queue,
     entered,
@@ -2438,4 +2473,21 @@ it("request.security rejects a retired ticker before searching other providers",
   });
   expect(f.search).not.toHaveBeenCalled();
   expect(f.calls).toEqual([]);
+});
+
+it("reads order-flow bars only when a script reads an order-flow column", async () => {
+  const flow = await fixture('emit "d" input.series("delta")');
+  const read = await flow.finite(flow.request(flow.node));
+  expect(read.snapshot.data.get(0)?.d).toBe(2);
+  expect(read.snapshot.data.get(9)?.d).toBe(2);
+  // Warmup reads plain bars, whose order flow is na.
+  expect(flow.flowCalls.map(({ from, to }) => ({ from, to }))).toEqual([
+    { from: 1001, to: 1011 },
+  ]);
+  expect(flow.calls).toHaveLength(2);
+
+  const plain = await fixture('emit "c" close');
+  const closes = await plain.finite(plain.request(plain.node));
+  expect(closes.snapshot.data.get(0)?.c).toBe(1);
+  expect(plain.flowCalls).toEqual([]);
 });

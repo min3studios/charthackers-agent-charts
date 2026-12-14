@@ -65,6 +65,7 @@ test("provides the three OpenChart profiles without models, tools, or Permission
           "create_schedule",
           "symbology_search",
           "market_data",
+          "orderflow_data",
           "dataset_select",
           "tea_check",
           "tea_run",

@@ -1,6 +1,8 @@
 // Purpose: Own the order-flow Feed service and Provider source contracts.
 import type { Effect, Scope, Stream } from "effect";
 import type {
+  BarsRequest,
+  BarsSnapshot,
   FeedError,
   OrderBook,
   OrderBookRequest,
@@ -63,4 +65,16 @@ export interface IOrderFlowFeedService {
   book(
     request: OrderBookRequest,
   ): Effect.Effect<OrderBookSession, FeedError, Scope.Scope>;
+  /** Observe bars with per-bar order-flow columns in the caller's Scope; bars
+   * trades do not fully cover are na. See `observeFlowBars`.
+   * @example const session = yield* orderFlow.bars(barsRequest);
+   */
+  bars(request: BarsRequest): Effect.Effect<
+    {
+      readonly snapshot: BarsSnapshot;
+      readonly updates?: Stream.Stream<BarsSnapshot["data"], FeedError>;
+    },
+    FeedError,
+    Scope.Scope
+  >;
 }

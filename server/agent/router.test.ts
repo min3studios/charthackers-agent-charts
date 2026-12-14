@@ -259,6 +259,7 @@ test("runs tRPC prompts through tools, continuation, snapshots, and durable comp
             "symbology_search",
             "publish_post",
             "market_data",
+            "orderflow_data",
             "dataset_select",
             "tea_check",
             "tea_run",

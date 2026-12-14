@@ -9,6 +9,7 @@ import {
   type DatasetAdapter,
 } from "@openchart/server/feed/adapter";
 import { unavailable } from "@openchart/server/feed/errors";
+import { observeFlowBars, type ObserveBars } from "./bars";
 import type {
   IOrderFlowFeedService,
   OrderBookSource,
@@ -40,12 +41,15 @@ function route<S>(
 }
 
 /** Build provider routing for trades and order books; no request falls back
- * to another provider. Construction acquires no resources; sessions belong to
- * their caller's Scope. Live requests without updates are wiring defects.
- * @example const service = yield* provisionOrderFlow(datasets);
+ * to another provider. `observeBars` is the bars service's observe, which
+ * order-flow bars total trades over. Construction acquires no resources;
+ * sessions belong to their caller's Scope. Live requests without updates are
+ * wiring defects.
+ * @example const service = yield* provisionOrderFlow(datasets, bars.observe);
  */
 export function provisionOrderFlow(
   datasets: readonly Dataset[],
+  observeBars: ObserveBars,
 ): Effect.Effect<IOrderFlowFeedService> {
   return Effect.sync(() => {
     const trades = route<TradesSource>(
@@ -58,6 +62,23 @@ export function provisionOrderFlow(
       datasets,
       "order book",
     );
+    const observeTrades: IOrderFlowFeedService["trades"] = (request) => {
+      const source = trades.get(request.provider);
+      if (!source) return Effect.fail(unavailable(request.provider));
+      return source
+        .observe(request)
+        .pipe(
+          Effect.tap((session) =>
+            request.to === "now" && !session.updates
+              ? Effect.die(
+                  new Error(
+                    "Trades source declared live but returned no updates.",
+                  ),
+                )
+              : Effect.void,
+          ),
+        );
+    };
     return {
       getCapabilities: ({ provider, listing }) =>
         isRetiredProvider(provider)
@@ -66,23 +87,13 @@ export function provisionOrderFlow(
               trades: trades.get(provider)?.supports(listing) ?? false,
               orderBook: books.get(provider)?.supports(listing) ?? false,
             }),
-      trades: (request) => {
-        const source = trades.get(request.provider);
-        if (!source) return Effect.fail(unavailable(request.provider));
-        return source
-          .observe(request)
-          .pipe(
-            Effect.tap((session) =>
-              request.to === "now" && !session.updates
-                ? Effect.die(
-                    new Error(
-                      "Trades source declared live but returned no updates.",
-                    ),
-                  )
-                : Effect.void,
-            ),
-          );
-      },
+      trades: observeTrades,
+      bars: (request) =>
+        observeFlowBars(request, observeBars, (tradesRequest) =>
+          trades.get(request.provider)?.supports(request.listing)
+            ? observeTrades(tradesRequest)
+            : undefined,
+        ),
       book: (request) => {
         const source = books.get(request.provider);
         if (!source) return Effect.fail(unavailable(request.provider));
